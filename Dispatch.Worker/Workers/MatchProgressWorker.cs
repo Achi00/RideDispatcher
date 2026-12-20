@@ -63,7 +63,7 @@ namespace Dispatch.Worker.Workers
             foreach (var rideId in expired)
             {
                 await using var scope = _scopeFactory.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<MatchFailer>().FailAsync(rideId, "Deadline passed", ct);
+                await scope.ServiceProvider.GetRequiredService<IMatchFailer>().FailAsync(rideId, "Deadline passed", ct);
             }
         }
 

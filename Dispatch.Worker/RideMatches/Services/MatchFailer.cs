@@ -9,7 +9,7 @@ using System.Text.Json;
 
 namespace Dispatch.Worker.RideMatches.Services
 {
-    public sealed class MatchFailer
+    public sealed class MatchFailer : IMatchFailer
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IRideMatchRepository _rideMatchRepository;

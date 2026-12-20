@@ -23,7 +23,7 @@ namespace Dispatch.Worker.RideMatches.Services
         private readonly IDriverLocator _driverLocatorClient;
         private readonly IOutboxRepository _outboxRepository;
         private readonly IDriverReservations _reservations;
-        private readonly MatchFailer _matchFailer;
+        private readonly IMatchFailer _matchFailer;
         private readonly ILogger<OfferMaker> _logger;
         private readonly TimeProvider _timeProvider;
         private readonly IOptionsMonitor<DispatchOptions> _dispatchOptions;
@@ -34,7 +34,7 @@ namespace Dispatch.Worker.RideMatches.Services
             IDriverLocator driverLocatorClient,
             IConnectionMultiplexer redis,
             IOutboxRepository outboxRepository,
-            MatchFailer matchFailer,
+            IMatchFailer matchFailer,
             IOfferAttemptRepository offerAttemptRepository,
             ILogger<OfferMaker> logger,
             IDriverReservations reservations,
