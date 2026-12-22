@@ -10,8 +10,10 @@ using Microsoft.Extensions.Time.Testing;
 using Moq;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Outbox;
+using RideHailing.Contracts.Dispatch.Drivers;
 using RideHailing.Contracts.Dispatch.Offers;
 using RideHailing.Contracts.Dispatch.Options;
+using RideHailing.Contracts.Setup.Kafka;
 using StackExchange.Redis;
 
 namespace Dispatch.Worker.Tests
@@ -238,6 +240,26 @@ namespace Dispatch.Worker.Tests
 
             _reservations.Verify(r => r.ReleaseAsync("driver-1", rideId), Times.Once);
             _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Writes_attempt_and_DriverOffered_event_and_commits_on_success()
+        {
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+
+            _reservations.Setup(r => r.TryReserveAsync("driver-1", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(true);
+            _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-1", It.IsAny<DateTime>())).ReturnsAsync(true);
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+            _attempts.Verify(a => a.AddAsync(It.Is<OfferAttempt>(x =>x.RideId == rideId && x.DriverId == "driver-1")), Times.Once);
+            _outbox.Verify(o => o.AddAsync(It.Is<OutboxMessage>(m =>
+                m.Topic == Topics.DriverOffers &&
+                m.MessageKey == "driver-1" &&
+                m.Type == nameof(DriverOffered))), Times.Once);
+
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _reservations.Verify(r => r.ReleaseAsync("driver-1", rideId), Times.Never);
         }
 
         private Guid ArrangeSearchingRide(IEnumerable<string>? triedDrivers = null, params DriverCandidate[] nearby)
