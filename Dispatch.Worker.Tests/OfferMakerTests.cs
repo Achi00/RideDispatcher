@@ -136,6 +136,36 @@ namespace Dispatch.Worker.Tests
             _reservations.Verify(r => r.TryReserveAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<TimeSpan>()), Times.Never);
         }
 
+        [Fact]
+        public async Task Fails_match_when_deadline_is_exactly_now()
+        {
+            // deadline 2 minute as default
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+
+            // at deatline 
+            _time.Advance(TimeSpan.FromMinutes(2));
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+            _matchFailer.Verify(f => f.FailAsync(rideId, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+            _locator.Verify(l => l.FindNearbyAsync(It.IsAny<double>(), It.IsAny<double>(),
+                It.IsAny<double>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+            _reservations.Verify(r => r.TryReserveAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<TimeSpan>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Match_Not_Found()
+        {
+            var rideId = ArrangeSearchingRide();
+
+            _matches.Setup(m => m.TryMatchDriverAsync(rideId, It.IsAny<string>())).ReturnsAsync(false);
+
+            _locator.Verify(l => l.FindNearbyAsync(It.IsAny<double>(), It.IsAny<double>(),
+                It.IsAny<double>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+
+            _reservations.Verify(r => r.TryReserveAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<TimeSpan>()), Times.Never);
+        }
+
         private Guid ArrangeSearchingRide(IEnumerable<string>? triedDrivers = null, params DriverCandidate[] nearby)
         {
             var rideId = Guid.NewGuid();
