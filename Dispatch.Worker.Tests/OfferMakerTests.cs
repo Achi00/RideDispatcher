@@ -36,7 +36,7 @@ namespace Dispatch.Worker.Tests
             optionsMonitor.SetupGet(x => x.CurrentValue).Returns(_options);
 
             return new OfferMaker(
-                _unitOfWork.Object, _matches.Object, _locator.Object, _redis.Object,
+                _unitOfWork.Object, _matches.Object, _locator.Object,
                 _outbox.Object, _matchFailer.Object, _attempts.Object,
                 NullLogger<OfferMaker>.Instance, _reservations.Object, _time,
                 optionsMonitor.Object);

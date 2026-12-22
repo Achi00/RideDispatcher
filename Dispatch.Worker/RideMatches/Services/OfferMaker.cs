@@ -32,7 +32,6 @@ namespace Dispatch.Worker.RideMatches.Services
             IUnitOfWork unitOfWork,
             IRideMatchRepository rideMatchRepository,
             IDriverLocator driverLocatorClient,
-            IConnectionMultiplexer redis,
             IOutboxRepository outboxRepository,
             IMatchFailer matchFailer,
             IOfferAttemptRepository offerAttemptRepository,
