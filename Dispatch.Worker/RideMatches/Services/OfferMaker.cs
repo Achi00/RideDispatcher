@@ -125,7 +125,7 @@ namespace Dispatch.Worker.RideMatches.Services
             }
 
             // from here exactly one driver
-            var expiresAt = _timeProvider.GetUtcNow().UtcDateTime.Add(_dispatchOptions.CurrentValue.OfferTimeout);
+            var expiresAt = now.Add(_dispatchOptions.CurrentValue.OfferTimeout);
             // asure that no offer will go out of its deadline, doe to retries and search overhear
             if (expiresAt > rideMatch.Deadline)
             {
@@ -152,7 +152,7 @@ namespace Dispatch.Worker.RideMatches.Services
                     DriverId = reservedDriverId,
                     RideId = rideId,
                     ExpiresAt = expiresAt,
-                    OfferedAt = now.UtcDateTime,
+                    OfferedAt = now,
                 });
 
                 // offering drive event
@@ -179,7 +179,5 @@ namespace Dispatch.Worker.RideMatches.Services
             }
             _logger.LogInformation("Offered ride {RideId} to {DriverId}, expires {ExpiresAt:HH:mm:ss}", rideId, reservedDriverId, expiresAt);
         }
-
-        // release reservation from redis
     }
 }

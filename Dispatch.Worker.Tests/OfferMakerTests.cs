@@ -39,6 +39,7 @@ namespace Dispatch.Worker.Tests
                 _unitOfWork.Object, _matches.Object, _outbox.Object,
                 _reservations.Object, _attempts.Object, _time);
 
+
             return new OfferMaker(
                 _unitOfWork.Object, _matches.Object, _locator.Object, _redis.Object,
                 _outbox.Object, matchFailer, _attempts.Object,
@@ -126,11 +127,11 @@ namespace Dispatch.Worker.Tests
         [Fact]
         public async Task Fails_match_when_deadline_has_passed()
         {
-            // deadline 2 minute as default
-            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
-
             // 1 min passed deadline
             _time.Advance(TimeSpan.FromMinutes(3));
+
+            // deadline 2 minute as default
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
 
             await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
 
