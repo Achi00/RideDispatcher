@@ -77,9 +77,11 @@ namespace Dispatch.Worker.Tests
         }
 
         [Fact]
-        public async Task Skip_Same_Driver()
+        public async Task Skips_already_tried_driver_without_trying_to_reserve()
         {
-            var rideId = ArrangeSearchingRide(triedDrivers: ["driver-1"], nearby: [new("driver-1", 0.4), new("driver-2", 0.9)]);
+            var rideId = ArrangeSearchingRide(
+                triedDrivers: ["driver-1"],
+                nearby: [new("driver-1", 0.4), new("driver-2", 0.9)]);
 
             _reservations.Setup(r => r.TryReserveAsync("driver-2", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(true);
             _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-2", It.IsAny<DateTime>())).ReturnsAsync(true);
@@ -89,6 +91,21 @@ namespace Dispatch.Worker.Tests
             _reservations.Verify(r => r.TryReserveAsync("driver-1", It.IsAny<Guid>(), It.IsAny<TimeSpan>()), Times.Never);
             _reservations.Verify(r => r.TryReserveAsync("driver-2", rideId, It.IsAny<TimeSpan>()), Times.Once);
             _matches.Verify(m => m.TryMarkOfferedAsync(rideId, "driver-2", It.IsAny<DateTime>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task No_Nearby_Driver_Found()
+        {
+            var rideId = Guid.NewGuid();
+
+            _reservations.Setup(r => r.TryReserveAsync("driver-2", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(false);
+            _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-2", It.IsAny<DateTime>())).ReturnsAsync(false);
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+            _reservations.Verify(r => r.TryReserveAsync("driver-1", It.IsAny<Guid>(), It.IsAny<TimeSpan>()), Times.Never);
+            _reservations.Verify(r => r.TryReserveAsync("driver-2", rideId, It.IsAny<TimeSpan>()), Times.Never);
+            _matches.Verify(m => m.TryMarkOfferedAsync(rideId, "driver-2", It.IsAny<DateTime>()), Times.Never);
         }
 
         private Guid ArrangeSearchingRide(IEnumerable<string>? triedDrivers = null, params DriverCandidate[] nearby)
