@@ -119,6 +119,21 @@ namespace Dispatch.Worker.Tests
             _matchFailer.Verify(f => f.FailAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        // deadline
+        [Fact]
+        public async Task Searcher_when_deadline_not_passed()
+        {
+            // deadline 2 minute as default
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+            _matchFailer.Verify(f => f.FailAsync(rideId, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+            _locator.Verify(l => l.FindNearbyAsync(It.IsAny<double>(), It.IsAny<double>(),
+                It.IsAny<double>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.AtLeastOnce);
+            _reservations.Verify(r => r.TryReserveAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<TimeSpan>()), Times.AtLeastOnce);
+        }
+
         [Fact]
         public async Task Fails_match_when_deadline_has_passed()
         {
