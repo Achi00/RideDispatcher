@@ -191,6 +191,55 @@ namespace Dispatch.Worker.Tests
             _matchFailer.Verify(f => f.FailAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        [Fact]
+        public async Task Releases_reservation_when_match_changed_while_offering()
+        {
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+
+            _reservations.Setup(r => r.TryReserveAsync("driver-1", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(true);
+            _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-1", It.IsAny<DateTime>())).ReturnsAsync(false);
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+
+            _reservations.Verify(r => r.ReleaseAsync("driver-1", rideId), Times.Once);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Never);
+        }
+
+        // conditional update of status, searching -> offered
+        [Fact]
+        public async Task Releases_reservation_when_match_is_no_longer_searching()
+        {
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+
+            _reservations.Setup(r => r.TryReserveAsync("driver-1", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(true);
+            _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-1", It.IsAny<DateTime>())).ReturnsAsync(false);
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+
+            _reservations.Verify(r => r.ReleaseAsync("driver-1", rideId), Times.Once);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Releases_reservation_and_rethrows_when_offer_transaction_fails()
+        {
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+
+            _reservations.Setup(r => r.TryReserveAsync("driver-1", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(true);
+            _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-1", It.IsAny<DateTime>())).ReturnsAsync(true);
+            _outbox.Setup(o => o.AddAsync(It.IsAny<OutboxMessage>())).ThrowsAsync(new InvalidOperationException("db down"));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None));
+
+            _reservations.Verify(r => r.ReleaseAsync("driver-1", rideId), Times.Once);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
         private Guid ArrangeSearchingRide(IEnumerable<string>? triedDrivers = null, params DriverCandidate[] nearby)
         {
             var rideId = Guid.NewGuid();
