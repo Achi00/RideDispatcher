@@ -76,7 +76,8 @@ namespace Dispatch.Worker.RideMatches.Services
             }
 
             // check deadline
-            if (rideMatch.Deadline <= _timeProvider.GetUtcNow())
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            if (rideMatch.Deadline <= now)
             {
                 // mask as failed
                 await _matchFailer.FailAsync(rideId, "Deadline passed", ct);
@@ -119,14 +120,12 @@ namespace Dispatch.Worker.RideMatches.Services
             // no free or close driver found
             if (reservedDriverId is null)
             {
-                await _matchFailer.FailAsync(rideId, "Nobody Free", ct);
                 _logger.LogInformation("Ride {RideId}: no untried free driver among {Count} nearby, staying Searching", rideId, nearby.Count);
                 return;
             }
 
             // from here exactly one driver
-            var now = _timeProvider.GetUtcNow();
-            var expiresAt = now.UtcDateTime.Add(_dispatchOptions.CurrentValue.OfferTimeout);
+            var expiresAt = _timeProvider.GetUtcNow().UtcDateTime.Add(_dispatchOptions.CurrentValue.OfferTimeout);
             // asure that no offer will go out of its deadline, doe to retries and search overhear
             if (expiresAt > rideMatch.Deadline)
             {
