@@ -106,7 +106,7 @@ namespace Dispatch.Worker.RideMatches.Services
                     candidate.DriverId,
                     rideId,
                     // OfferTimeout + ReservationMargin
-                    _dispatchOptions.CurrentValue.ReservationMargin
+                    _dispatchOptions.CurrentValue.OfferTimeout + _dispatchOptions.CurrentValue.ReservationMargin
                 );
 
                 if (reserved)
