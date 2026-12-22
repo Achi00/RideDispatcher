@@ -177,8 +177,9 @@ namespace Dispatch.Worker.Tests
         {
             var rideId = Guid.NewGuid();
 
-            _matches.Setup(m => m.GetAsync(rideId))
-                .ReturnsAsync((RideMatch?)null);
+            var match = SearchingMatch(rideId, deadline: _time.GetUtcNow().UtcDateTime.AddMinutes(2), status);
+
+            _matches.Setup(m => m.GetAsync(rideId)).ReturnsAsync(match);
 
             await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
 
@@ -212,6 +213,18 @@ namespace Dispatch.Worker.Tests
             PickupLat = 41.7,
             PickupLng = 44.8,
             Status = RideMatchStatus.Searching,
+            Deadline = deadline,
+            TripVersion = 1
+        };
+
+        // sets status
+        private static RideMatch SearchingMatch(Guid rideId, DateTime deadline, RideMatchStatus status) => new()
+        {
+            RideId = rideId,
+            RiderId = "rider-1",
+            PickupLat = 41.7,
+            PickupLng = 44.8,
+            Status = status,
             Deadline = deadline,
             TripVersion = 1
         };
