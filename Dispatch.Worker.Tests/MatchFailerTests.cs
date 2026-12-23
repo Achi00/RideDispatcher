@@ -1,4 +1,5 @@
 ﻿using Dispatch.Worker.Reservations;
+using Dispatch.Worker.RideMatches.Enums;
 using Dispatch.Worker.RideMatches.Model;
 using Dispatch.Worker.RideMatches.Repositories;
 using Dispatch.Worker.RideMatches.Services;
@@ -37,6 +38,36 @@ namespace Dispatch.Worker.Tests
             _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Never);
             _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
             _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), It.IsAny<Guid>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Publishes_MatchFailed_without_release_when_no_offer_was_open()
+        {
+            var ended = new EndedMatch(_rideId, null, RideMatchStatus.Searching);
+
+            ArrangeEnded(ended);
+
+            await CreateSut().FailAsync(_rideId, It.IsAny<string>(), CancellationToken.None);
+
+            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Once);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _attempts.Verify(a => a.SetOutcomeAsync(_rideId, It.IsAny<string>(), It.IsAny<OfferOutcome>()), Times.Never);
+            _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), _rideId), Times.Never);
+        }
+
+        [Fact]
+        public async Task Cancels_attempt_and_releases_driver_when_offer_was_open()
+        {
+            var ended = new EndedMatch(_rideId, "driver-1", RideMatchStatus.Offered);
+
+            ArrangeEnded(ended);
+
+            await CreateSut().FailAsync(_rideId, It.IsAny<string>(), CancellationToken.None);
+
+            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Once);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _attempts.Verify(a => a.SetOutcomeAsync(_rideId, "driver-1", OfferOutcome.Cancelled), Times.Once);
+            _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), _rideId), Times.Once);
         }
     }
 }
