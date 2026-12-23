@@ -262,6 +262,36 @@ namespace Dispatch.Worker.Tests
             _reservations.Verify(r => r.ReleaseAsync("driver-1", rideId), Times.Never);
         }
 
+        [Fact]
+        public async Task Offer_expires_after_timeout_and_reservation_outlives_it()
+        {
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+            var expectedTtl = _options.OfferTimeout + _options.ReservationMargin;
+            var expectedExpiry = _time.GetUtcNow().UtcDateTime + _options.OfferTimeout;
+
+            _reservations.Setup(r => r.TryReserveAsync("driver-1", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(true);
+            _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-1", It.IsAny<DateTime>())).ReturnsAsync(true);
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+            _reservations.Verify(r => r.TryReserveAsync("driver-1", rideId, expectedTtl), Times.Once);
+            _matches.Verify(m => m.TryMarkOfferedAsync(rideId, "driver-1", expectedExpiry), Times.Once);
+        }
+        [Fact]
+        public async Task Offer_expiry_limited_if_not_enought_time_left_till_deadline()
+        {
+            var deadline = _time.GetUtcNow().UtcDateTime.AddMinutes(2);
+            // 2 minute deadline
+            var rideId = ArrangeSearchingRide(nearby: [new("driver-1", 0.4)]);
+
+            // advanced by 1m50s, 10 sec till deadline
+            _time.Advance(TimeSpan.FromSeconds(110));
+
+            await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
+
+            _matches.Verify(m => m.TryMarkOfferedAsync(rideId, "driver-1", deadline), Times.Once);
+        }
+
         private Guid ArrangeSearchingRide(IEnumerable<string>? triedDrivers = null, params DriverCandidate[] nearby)
         {
             var rideId = Guid.NewGuid();

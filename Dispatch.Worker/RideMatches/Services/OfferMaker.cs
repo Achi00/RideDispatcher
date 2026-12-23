@@ -126,10 +126,11 @@ namespace Dispatch.Worker.RideMatches.Services
             // from here exactly one driver
             var expiresAt = now.Add(_dispatchOptions.CurrentValue.OfferTimeout);
             // asure that no offer will go out of its deadline, doe to retries and search overhear
-            if (expiresAt > rideMatch.Deadline)
-            {
-                expiresAt = rideMatch.Deadline;
-            }
+            // TESTING
+            //if (expiresAt > rideMatch.Deadline)
+            //{
+            //    expiresAt = rideMatch.Deadline;
+            //}
 
             // start transaction after grpc call to avoid row locking
             await _unitOfWork.BeginAsync(ct);
