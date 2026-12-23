@@ -287,6 +287,9 @@ namespace Dispatch.Worker.Tests
             // advanced by 1m50s, 10 sec till deadline
             _time.Advance(TimeSpan.FromSeconds(110));
 
+            _reservations.Setup(r => r.TryReserveAsync("driver-1", rideId, It.IsAny<TimeSpan>())).ReturnsAsync(true);
+            _matches.Setup(m => m.TryMarkOfferedAsync(rideId, "driver-1", It.IsAny<DateTime>())).ReturnsAsync(true);
+
             await CreateSut().MakeNextOfferAsync(rideId, CancellationToken.None);
 
             _matches.Verify(m => m.TryMarkOfferedAsync(rideId, "driver-1", deadline), Times.Once);
