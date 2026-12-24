@@ -1,4 +1,5 @@
 ﻿using Dispatch.Worker.Offers.Commands;
+using Dispatch.Worker.Offers.Enums;
 using Dispatch.Worker.Offers.Handlers;
 using Dispatch.Worker.Reservations;
 using Dispatch.Worker.RideMatches.Repositories;
@@ -9,7 +10,10 @@ using Microsoft.Extensions.Time.Testing;
 using Moq;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Outbox;
+using RideHailing.Contracts.Dispatch.Drivers;
+using RideHailing.Contracts.Dispatch.Offers;
 using RideHailing.Contracts.Dispatch.Options;
+using RideHailing.Contracts.Setup.Kafka;
 
 namespace Dispatch.Worker.Tests
 {
@@ -42,7 +46,31 @@ namespace Dispatch.Worker.Tests
         [Fact]
         public async Task Accepts_offer_returns_done()
         {
+            ArrangeMatchUpdate(succeeds: true);
 
+            // store sequence of calls
+            var calls = new List<string>();
+
+            _unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>()))
+                .Callback(() => calls.Add("commit")).Returns(Task.CompletedTask);
+            _reservations.Setup(r => r.MarkBusyAsync("driver-1", _rideId))
+                .Callback(() => calls.Add("busy")).Returns(Task.CompletedTask);
+            _reservations.Setup(r => r.ReleaseAsync("driver-1", _rideId))
+                .Callback(() => calls.Add("release")).Returns(Task.CompletedTask);
+
+            var result = await CreateSut().HandleAsync(_rideId, _command, CancellationToken.None);
+
+            _outbox.Verify(o => o.AddAsync(It.Is<OutboxMessage>(m =>
+                m.Topic == Topics.DispatchEvents &&
+                m.MessageKey == _rideId.ToString() &&
+                m.Type == nameof(DriverAssigned))), Times.Once);
+
+
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+            
+            Assert.Equal(OfferResponseResult.Done, result);
+
+            Assert.Equal(["commit", "busy", "release"], calls);
         }
     }
 }
