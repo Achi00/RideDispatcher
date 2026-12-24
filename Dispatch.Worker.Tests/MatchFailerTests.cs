@@ -7,6 +7,8 @@ using Microsoft.Extensions.Time.Testing;
 using Moq;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Outbox;
+using RideHailing.Contracts.Dispatch.Offers;
+using RideHailing.Contracts.Setup.Kafka;
 
 namespace Dispatch.Worker.Tests
 {
@@ -35,7 +37,10 @@ namespace Dispatch.Worker.Tests
 
             await CreateSut().FailAsync(_rideId, "Deadline passed", CancellationToken.None);
 
-            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Never);
+            _outbox.Verify(o => o.AddAsync(It.Is<OutboxMessage>(m =>
+                m.Topic == Topics.DispatchEvents &&
+                m.MessageKey == _rideId.ToString() &&
+                m.Type == nameof(MatchFailed))), Times.Never);
             _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
             _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), It.IsAny<Guid>()), Times.Never);
         }
@@ -49,7 +54,10 @@ namespace Dispatch.Worker.Tests
 
             await CreateSut().FailAsync(_rideId, It.IsAny<string>(), CancellationToken.None);
 
-            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Once);
+            _outbox.Verify(o => o.AddAsync(It.Is<OutboxMessage>(m =>
+                m.Topic == Topics.DispatchEvents &&
+                m.MessageKey == _rideId.ToString() &&
+                m.Type == nameof(MatchFailed))), Times.Once);
             _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
             _attempts.Verify(a => a.SetOutcomeAsync(_rideId, It.IsAny<string>(), It.IsAny<OfferOutcome>()), Times.Never);
             _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), _rideId), Times.Never);
@@ -64,7 +72,10 @@ namespace Dispatch.Worker.Tests
 
             await CreateSut().FailAsync(_rideId, It.IsAny<string>(), CancellationToken.None);
 
-            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Once);
+            _outbox.Verify(o => o.AddAsync(It.Is<OutboxMessage>(m =>
+                m.Topic == Topics.DispatchEvents &&
+                m.MessageKey == _rideId.ToString() &&
+                m.Type == nameof(MatchFailed))), Times.Once);
             _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
             _attempts.Verify(a => a.SetOutcomeAsync(_rideId, "driver-1", OfferOutcome.Cancelled), Times.Once);
             _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), _rideId), Times.Once);
