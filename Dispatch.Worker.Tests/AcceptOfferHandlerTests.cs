@@ -2,8 +2,8 @@
 using Dispatch.Worker.Offers.Enums;
 using Dispatch.Worker.Offers.Handlers;
 using Dispatch.Worker.Reservations;
+using Dispatch.Worker.RideMatches.Model;
 using Dispatch.Worker.RideMatches.Repositories;
-using Dispatch.Worker.RideMatches.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -11,7 +11,6 @@ using Moq;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Outbox;
 using RideHailing.Contracts.Dispatch.Drivers;
-using RideHailing.Contracts.Dispatch.Offers;
 using RideHailing.Contracts.Dispatch.Options;
 using RideHailing.Contracts.Setup.Kafka;
 
@@ -71,6 +70,49 @@ namespace Dispatch.Worker.Tests
             Assert.Equal(OfferResponseResult.Done, result);
 
             Assert.Equal(["commit", "busy", "release"], calls);
+        }
+
+        [Fact]
+        public async Task Returns_done_even_when_redis_fails_after_commit()
+        {
+            ArrangeMatchUpdate(succeeds: true);
+
+            _unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>()));
+
+            _reservations.Setup(r => r.MarkBusyAsync("driver-1", _rideId)).ThrowsAsync(new TimeoutException());
+
+            var result = await CreateSut().HandleAsync(_rideId, _command, CancellationToken.None);
+
+            Assert.Equal(OfferResponseResult.Done, result);
+            _reservations.Verify(r => r.MarkBusyAsync("driver-1", _rideId), Times.Once);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task Returns_no_longer_available_when_offer_is_gone()
+        {
+            ArrangeMatchUpdate(succeeds: false);
+
+            _matches.Setup(m => m.GetAsync(_rideId)).ReturnsAsync(new RideMatch { RideId = _rideId, RiderId = "rider-1" });
+
+            var result = await CreateSut().HandleAsync(_rideId, _command, CancellationToken.None);
+
+            Assert.Equal(OfferResponseResult.NoLongerAvailable, result);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Never);
+        }
+        [Fact]
+        public async Task Returns_not_found_when_offer_is_gone()
+        {
+            ArrangeMatchUpdate(succeeds: false);
+
+            _matches.Setup(m => m.GetAsync(_rideId)).ReturnsAsync((RideMatch?)null);
+
+            var result = await CreateSut().HandleAsync(_rideId, _command, CancellationToken.None);
+
+            Assert.Equal(OfferResponseResult.NotFound, result);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Never);
         }
     }
 }
