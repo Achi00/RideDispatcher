@@ -69,5 +69,23 @@ namespace Dispatch.Worker.Tests
             _attempts.Verify(a => a.SetOutcomeAsync(_rideId, "driver-1", OfferOutcome.Cancelled), Times.Once);
             _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), _rideId), Times.Once);
         }
+
+        [Fact]
+        public async Task Releases_driver_only_after_commit()
+        {
+            var ended = new EndedMatch(_rideId, "driver-1", RideMatchStatus.Offered);
+
+            ArrangeEnded(ended);
+
+            var calls = new List<string>();
+            _unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>()))
+                .Callback(() => calls.Add("commit")).Returns(Task.CompletedTask);
+            _reservations.Setup(r => r.ReleaseAsync("driver-1", _rideId))
+                .Callback(() => calls.Add("release")).Returns(Task.CompletedTask);
+
+            await CreateSut().FailAsync(_rideId, It.IsAny<string>(), CancellationToken.None);
+
+            Assert.Equal(["commit", "release"], calls);
+        }
     }
 }
