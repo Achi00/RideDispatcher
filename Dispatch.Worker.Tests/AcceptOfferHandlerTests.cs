@@ -36,7 +36,7 @@ namespace Dispatch.Worker.Tests
             options.SetupGet(o => o.CurrentValue).Returns(_options);
 
             return new AcceptOfferHandler(
-                _unitOfWork.Object, _matches.Object, _outbox.Object, _attempts.Object, NullLogger<AcceptOfferHandler>.Instance, _time
+                _unitOfWork.Object, _matches.Object, _outbox.Object, _attempts.Object, NullLogger<AcceptOfferHandler>.Instance, _time, _reservations.Object
             );
         }
 
