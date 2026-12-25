@@ -40,5 +40,19 @@ namespace Dispatch.Worker.Tests
             _attempts.Verify(a => a.SetOutcomeAsync(_rideId, "driver-1", OfferOutcome.TimedOut), Times.Once);
             Assert.Equal(["commit", "release"], calls);
         }
+
+        [Fact]
+        public async Task Does_nothing_when_match_already_moved_on()
+        {
+            ArrangeExpired(null);
+
+            var expired = await CreateSut().ExpireAsync(_rideId, CancellationToken.None);
+
+            Assert.False(expired);
+            _attempts.Verify(a => a.SetOutcomeAsync(
+                It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<OfferOutcome>()), Times.Never);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), It.IsAny<Guid>()), Times.Never);
+        }
     }
 }
