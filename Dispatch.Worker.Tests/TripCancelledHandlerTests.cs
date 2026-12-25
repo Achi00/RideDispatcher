@@ -9,6 +9,8 @@ using Moq;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Inbox;
 using RideHailing.BuildingBlocks.Outbox;
+using RideHailing.Contracts.Dispatch.Drivers;
+using RideHailing.Contracts.Dispatch.Offers;
 using RideHailing.Contracts.Setup.Kafka;
 using RideHailing.Contracts.Trips;
 
@@ -91,6 +93,42 @@ namespace Dispatch.Worker.Tests
             VerifyNoDriverEvent();
             VerifyAttemptUntouched();
             Assert.Equal(["commit"], _calls);
+        }
+
+        [Fact]
+        public async Task Only_commits_when_no_driver_was_involved()
+        {
+            ArrangeCancelled(new EndedMatch(_rideId, null, RideMatchStatus.Searching));
+
+            await HandleAsync();
+
+            VerifyNoDriverEvent();
+            VerifyAttemptUntouched();
+            Assert.Equal(["commit"], _calls);
+        }
+
+        [Fact]
+        public async Task Withdraws_open_offer_and_releases_reservation_after_commit()
+        {
+            ArrangeCancelled(new EndedMatch(_rideId, "driver-1", RideMatchStatus.Offered));
+
+            await HandleAsync();
+
+            _attempts.Verify(a => a.SetOutcomeAsync(_rideId, "driver-1", OfferOutcome.Cancelled), Times.Once);
+            VerifyDriverEvent(nameof(OfferWithdrawn));
+            Assert.Equal(["commit", "release"], _calls);
+        }
+
+        [Fact]
+        public async Task Unassigns_matched_driver_and_clears_busy_after_commit()
+        {
+            ArrangeCancelled(new EndedMatch(_rideId, "driver-1", RideMatchStatus.Matched));
+
+            await HandleAsync();
+
+            VerifyAttemptUntouched();
+            VerifyDriverEvent(nameof(DriverUnassigned));
+            Assert.Equal(["commit", "clear-busy"], _calls);
         }
     }
 }
