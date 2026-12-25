@@ -3,6 +3,7 @@ using Dispatch.Worker.Offers.Commands;
 using Dispatch.Worker.Offers.Enums;
 using Dispatch.Worker.Offers.Handlers;
 using Dispatch.Worker.Reservations;
+using Dispatch.Worker.RideMatches.Model;
 using Dispatch.Worker.RideMatches.Repositories;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -41,10 +42,18 @@ namespace Dispatch.Worker.Tests
         private void ArrangeDeclineUpdate(bool succeeds) =>
             _matches.Setup(m => m.TryMarkSearchingAgainAsync(_rideId, "driver-1")).ReturnsAsync(succeeds);
 
-        [Fact]
-        public async Task Accepts_offer_returns_done()
+        private void VerifyNothingChanged()
         {
-            ArrangeDeclineUpdate(true);
+            _unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>()), Times.Never);
+            _reservations.Verify(r => r.ReleaseAsync(It.IsAny<string>(), It.IsAny<Guid>()), Times.Never);
+            _offerSignal.Verify(s => s.Request(It.IsAny<Guid>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Declines_offer_and_returns_done()
+        {
+            ArrangeDeclineUpdate(succeeds: true);
 
             // store sequence of calls
             var calls = new List<string>();
@@ -61,6 +70,38 @@ namespace Dispatch.Worker.Tests
             Assert.Equal(OfferResponseResult.Done, result);
 
             Assert.Equal(["commit", "release", "signal"], calls);
+        }
+
+        [Fact]
+        public async Task Releases_then_signals_only_after_commit()
+        {
+            ArrangeDeclineUpdate(succeeds: true);
+
+            var calls = new List<string>();
+            _unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>()))
+                .Callback(() => calls.Add("commit")).Returns(Task.CompletedTask);
+            _reservations.Setup(r => r.ReleaseAsync("driver-1", _rideId))
+                .Callback(() => calls.Add("release")).Returns(Task.CompletedTask);
+            _offerSignal.Setup(s => s.Request(_rideId))
+                .Callback(() => calls.Add("signal"));
+
+            await CreateSut().HandleAsync(_rideId, _command, CancellationToken.None);
+
+            Assert.Equal(["commit", "release", "signal"], calls);
+        }
+
+        [Fact]
+        public async Task Returns_no_longer_available_when_offer_is_gone()
+        {
+            ArrangeDeclineUpdate(succeeds: false);
+
+            _matches.Setup(m => m.GetAsync(_rideId))
+                .ReturnsAsync(new RideMatch { RideId = _rideId, RiderId = "rider-1" });
+
+            var result = await CreateSut().HandleAsync(_rideId, _command, CancellationToken.None);
+
+            Assert.Equal(OfferResponseResult.NoLongerAvailable, result);
+            VerifyNothingChanged();
         }
     }
 }
