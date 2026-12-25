@@ -21,6 +21,7 @@ namespace Dispatch.Worker.Offers.Handlers
         private readonly IDriverReservations _driverReservations;
         private readonly IOfferSignal _offerSignal;
         private readonly ILogger<DeclineOfferHandler> _logger;
+
         public DeclineOfferHandler(IUnitOfWork unitOfWork, IRideMatchRepository rideMatchRepository, IOfferAttemptRepository offerAttemptRepository, ILogger<DeclineOfferHandler> logger, IDriverReservations driverReservations, IOfferSignal offerSignal)
         {
             _unitOfWork = unitOfWork;

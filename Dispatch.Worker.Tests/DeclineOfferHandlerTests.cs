@@ -1,5 +1,6 @@
 ﻿using Dispatch.Worker.Channels;
 using Dispatch.Worker.Offers.Commands;
+using Dispatch.Worker.Offers.Enums;
 using Dispatch.Worker.Offers.Handlers;
 using Dispatch.Worker.Reservations;
 using Dispatch.Worker.RideMatches.Repositories;
@@ -35,6 +36,31 @@ namespace Dispatch.Worker.Tests
             return new DeclineOfferHandler(
                 _unitOfWork.Object, _matches.Object, _attempts.Object, NullLogger<DeclineOfferHandler>.Instance, _reservations.Object, _offerSignal.Object
             );
+        }
+
+        private void ArrangeDeclineUpdate(bool succeeds) =>
+            _matches.Setup(m => m.TryMarkSearchingAgainAsync(_rideId, "driver-1")).ReturnsAsync(succeeds);
+
+        [Fact]
+        public async Task Accepts_offer_returns_done()
+        {
+            ArrangeDeclineUpdate(true);
+
+            // store sequence of calls
+            var calls = new List<string>();
+
+            _unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>()))
+                .Callback(() => calls.Add("commit")).Returns(Task.CompletedTask);
+            _reservations.Setup(r => r.ReleaseAsync("driver-1", _rideId))
+                .Callback(() => calls.Add("release")).Returns(Task.CompletedTask);
+            _offerSignal.Setup(o => o.Request(_rideId))
+                .Callback(() => calls.Add("signal"));
+
+            var result = await CreateSut().HandleAsync(_rideId, _command, It.IsAny<CancellationToken>());
+
+            Assert.Equal(OfferResponseResult.Done, result);
+
+            Assert.Equal(["commit", "release", "signal"], calls);
         }
     }
 }
