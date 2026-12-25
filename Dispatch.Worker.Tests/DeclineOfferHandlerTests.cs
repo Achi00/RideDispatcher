@@ -103,5 +103,17 @@ namespace Dispatch.Worker.Tests
             Assert.Equal(OfferResponseResult.NoLongerAvailable, result);
             VerifyNothingChanged();
         }
+
+        [Fact]
+        public async Task Returns_not_found_when_ride_does_not_exist()
+        {
+            ArrangeDeclineUpdate(succeeds: false);
+            _matches.Setup(m => m.GetAsync(_rideId)).ReturnsAsync((RideMatch?)null);
+
+            var result = await CreateSut().HandleAsync(_rideId, _command, CancellationToken.None);
+
+            Assert.Equal(OfferResponseResult.NotFound, result);
+            VerifyNothingChanged();
+        }
     }
 }
