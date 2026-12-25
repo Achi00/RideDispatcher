@@ -68,5 +68,29 @@ namespace Dispatch.Worker.Tests
         private void VerifyAttemptUntouched() =>
             _attempts.Verify(a => a.SetOutcomeAsync(
                 It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<OfferOutcome>()), Times.Never);
+
+        [Fact]
+        public async Task Skips_duplicate_message()
+        {
+            _inbox.Setup(i => i.TryAddAsync(It.IsAny<InboxMessage>())).ReturnsAsync(false);
+
+            await HandleAsync();
+
+            _matches.Verify(m => m.TryCancelAsync(It.IsAny<Guid>(), It.IsAny<int>()), Times.Never);
+            VerifyNoDriverEvent();
+            Assert.Empty(_calls);
+        }
+
+        [Fact]
+        public async Task Commits_inbox_row_when_match_is_not_cancellable()
+        {
+            ArrangeCancelled(null);
+
+            await HandleAsync();
+
+            VerifyNoDriverEvent();
+            VerifyAttemptUntouched();
+            Assert.Equal(["commit"], _calls);
+        }
     }
 }
