@@ -2,6 +2,8 @@
 using DriverSimulator.Http;
 using DriverSimulator.Messaging;
 using DriverSimulator.Offers.Services;
+using DriverSimulator.Routing;
+using DriverSimulator.Routing.Interfaces;
 using RideHailing.BuildingBlocks.Data;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Kafka;
@@ -33,6 +35,9 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddSingleton<DeadLetterPublisher>();
 builder.Services.AddSingleton<OfferResponder>();
+
+builder.Services.AddSingleton<IRouteProvider, OsrmRouteProvider>();
+
 // time
 builder.Services.AddSingleton(TimeProvider.System);
 // consumer

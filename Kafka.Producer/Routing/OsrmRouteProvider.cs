@@ -1,6 +1,4 @@
-﻿using Confluent.Kafka;
-using DriverSimulator.Http;
-using DriverSimulator.Routing.Interfaces;
+﻿using DriverSimulator.Routing.Interfaces;
 using DriverSimulator.Routing.Models;
 using System.Globalization;
 using System.Net.Http.Json;
@@ -39,7 +37,8 @@ namespace DriverSimulator.Routing
 
                 var body = await response.Content.ReadFromJsonAsync<OsrmResponse>(ct);
 
-                // body to RoutePlan mapping
+                // TODO: body to RoutePlan mapping
+                return new RoutePlan(null, null);
             }
             catch (Exception ex) when (ex is HttpRequestException
                 || (ex is TaskCanceledException && !ct.IsCancellationRequested))
@@ -48,5 +47,13 @@ namespace DriverSimulator.Routing
                 return null;
             }
         }
+
+        // private records only used to handle http client data
+        private sealed record OsrmResponse(List<OsrmRoute> Routes);
+        private sealed record OsrmRoute(OsrmGeometry Geometry, List<OsrmLeg> Legs);
+        // [lng, lat]
+        private sealed record OsrmGeometry(List<double[]> Coordinates);
+        private sealed record OsrmLeg(OsrmAnnotation Annotation);
+        private sealed record OsrmAnnotation(List<double> Duration);
     }
 }
