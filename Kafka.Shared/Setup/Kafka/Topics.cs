@@ -1,4 +1,4 @@
-﻿namespace RideHailing.Contracts.Setup
+﻿namespace RideHailing.Contracts.Setup.Kafka
 {
     public static class Topics
     {

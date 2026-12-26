@@ -6,10 +6,10 @@ namespace Dispatch.Worker.Workers
     public sealed class OfferDispatcherWorker : BackgroundService
     {
         private readonly ILogger<OfferDispatcherWorker> _logger;
-        private readonly OfferSignal _signal;
+        private readonly IOfferSignal _signal;
         private readonly IServiceProvider _scopeFactory;
 
-        public OfferDispatcherWorker(ILogger<OfferDispatcherWorker> logger, IServiceProvider scopeFactory, OfferSignal signal)
+        public OfferDispatcherWorker(ILogger<OfferDispatcherWorker> logger, IServiceProvider scopeFactory, IOfferSignal signal)
         {
             _logger = logger;
             _scopeFactory = scopeFactory;

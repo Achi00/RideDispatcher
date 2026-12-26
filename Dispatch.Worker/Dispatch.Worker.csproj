@@ -23,8 +23,4 @@
     <Protobuf Include="..\Kafka.Shared\Protos\driver_locator.proto" GrpcServices="Client" Link="Protos\driver_locator.proto" />
 
   </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Offers\Models\" />
-  </ItemGroup>
 </Project>

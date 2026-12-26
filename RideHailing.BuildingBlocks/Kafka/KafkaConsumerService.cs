@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json;
@@ -46,6 +46,12 @@ namespace RideHailing.BuildingBlocks.Kafka
 
         private void ConsumeLoop(CancellationToken ct)
         {
+            // validate if options provided fro group id
+            if (string.IsNullOrWhiteSpace(consumerOptions.Value.GroupId))
+            {
+                throw new InvalidOperationException($"{GetType().Name}: Kafka:Consumer:GroupId is not configured.");
+            }
+                
             var config = new ConsumerConfig
             {
                 BootstrapServers = kafkaOptions.Value.BootstrapServers,

@@ -4,7 +4,7 @@ using Rides.Api.Rides.Models;
 
 namespace Rides.Api.Rides.Repositories
 {
-    public class RideRepository
+    public class RideRepository : IRideRepository
     {
         private readonly IUnitOfWork _unitOfWork;
 
@@ -31,8 +31,8 @@ namespace Rides.Api.Rides.Repositories
             };
 
             return _unitOfWork.Connection.ExecuteAsync(
-                sql, 
-                data, 
+                sql,
+                data,
                 _unitOfWork.Transaction);
         }
 

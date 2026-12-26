@@ -1,7 +1,7 @@
 ﻿using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Outbox;
 using RideHailing.Contracts.Rides;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using Rides.Api.Rides.Commands;
 using Rides.Api.Rides.Enums;
 using Rides.Api.Rides.Models;
@@ -14,23 +14,25 @@ namespace Rides.Api.Rides.Handlers
     public sealed class RequestRideHandler
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly RideRepository _rideRepository;
-        private readonly OutboxRepository _outboxRepository;
+        private readonly IRideRepository _rideRepository;
+        private readonly IOutboxRepository _outboxRepository;
+        private readonly TimeProvider _timeProvider;
 
         // checks for outbox message before publishing
         // less than 1MB, safe margin for overhead
-        const int MaxSizeInBytes = 900 * 1024; 
+        const int MaxSizeInBytes = 900 * 1024;
 
-        public RequestRideHandler(IUnitOfWork unitOfWork, RideRepository rideRepository, OutboxRepository outboxRepository)
+        public RequestRideHandler(IUnitOfWork unitOfWork, IRideRepository rideRepository, IOutboxRepository outboxRepository, TimeProvider timeProvider)
         {
             _outboxRepository = outboxRepository;
             _rideRepository = rideRepository;
             _unitOfWork = unitOfWork;
+            _timeProvider = timeProvider;
         }
 
         public async Task<Guid> HandleAsync(RequestRide command, CancellationToken ct)
         {
-            var now = DateTime.UtcNow;
+            var now = _timeProvider.GetUtcNow();
 
             var ride = new Ride
             {
@@ -39,7 +41,7 @@ namespace Rides.Api.Rides.Handlers
                 PickupLat = command.PickupLat,
                 PickupLng = command.PickupLng,
                 Status = RideStatus.Requested,
-                RequestedAt = now
+                RequestedAt = now.UtcDateTime
             };
 
             // event model wich carries ride entity
@@ -49,7 +51,7 @@ namespace Rides.Api.Rides.Handlers
                 RiderId: ride.RiderId,
                 PickupLat: ride.PickupLat,
                 PickupLng: ride.PickupLng,
-                RequestedAt: new DateTimeOffset(now));
+                RequestedAt: new DateTimeOffset(now.UtcDateTime));
 
             // whole operation should be single transaction
             await _unitOfWork.BeginAsync(ct);

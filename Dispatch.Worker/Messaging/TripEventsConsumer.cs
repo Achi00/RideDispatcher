@@ -2,10 +2,10 @@
 using Dispatch.Worker.Trips.Handlers;
 using Microsoft.Extensions.Options;
 using RideHailing.BuildingBlocks.Kafka;
-using RideHailing.Contracts.Setup;
 using RideHailing.Contracts.Trips;
 using System.ComponentModel.DataAnnotations;
 using RideHailing.BuildingBlocks.Validations;
+using RideHailing.Contracts.Setup.Kafka;
 
 namespace Dispatch.Worker.Messaging
 {

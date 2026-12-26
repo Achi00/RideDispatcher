@@ -2,37 +2,41 @@
 using RideHailing.BuildingBlocks.Inbox;
 using RideHailing.BuildingBlocks.Outbox;
 using RideHailing.Contracts.Rides;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using RideHailing.Contracts.Trips;
 using System.Text.Json;
+using Trips.Worker.Trips.Handlers.Interfaces;
 
 namespace Trips.Worker.Trips.Handlers
 {
     // small orcestrator
     // inbox checks if it have seen this message, small state mcahing checks if this change (cancellation) is allowed right now
     // outbox message TripCancelled
-    public sealed class RideCancelledHandler
+    public sealed class RideCancelledHandler : IEventHandler<RideCancelled>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly InboxRepository _inboxRepository;
-        private readonly OutboxRepository _outboxRepository;
-        private readonly TripRepository _tripRepository;
+        private readonly IInboxRepository _inboxRepository;
+        private readonly IOutboxRepository _outboxRepository;
+        private readonly ITripRepository _tripRepository;
         private readonly ILogger<RideCancelledHandler> _logger;
+        private readonly TimeProvider _timeProvider;
 
         public RideCancelledHandler(
-            IUnitOfWork unitOfWork, 
-            InboxRepository inboxRepository, 
-            OutboxRepository outboxRepository, 
-            TripRepository tripRepository, 
-            ILogger<RideCancelledHandler> logger)
+            IUnitOfWork unitOfWork,
+            IInboxRepository inboxRepository,
+            IOutboxRepository outboxRepository,
+            ITripRepository tripRepository,
+            ILogger<RideCancelledHandler> logger,
+            TimeProvider timeProvider)
         {
             _unitOfWork = unitOfWork;
             _inboxRepository = inboxRepository;
             _outboxRepository = outboxRepository;
             _tripRepository = tripRepository;
             _logger = logger;
+            _timeProvider = timeProvider;
         }
-        private const string Consumer = "trip-service.ride-cancelled";
+        public static string Consumer => "trip-service.ride-cancelled";
 
         public async Task HandleAsync(Guid messageId, RideCancelled evt, CancellationToken ct)
         {
@@ -60,7 +64,7 @@ namespace Trips.Worker.Trips.Handlers
                 EventId: Guid.NewGuid(),
                 RideId: evt.RideId,
                 Version: version.Value,
-                CancelledAt: DateTimeOffset.UtcNow
+                CancelledAt: _timeProvider.GetUtcNow().UtcDateTime
             );
 
             await _outboxRepository.AddAsync(new OutboxMessage

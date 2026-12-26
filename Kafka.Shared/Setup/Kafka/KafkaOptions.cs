@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace RideHailing.Contracts.Setup
+namespace RideHailing.Contracts.Setup.Kafka
 {
     public sealed class KafkaOptions
     {

@@ -6,7 +6,7 @@ using RideHailing.BuildingBlocks.Data.Interfaces;
 namespace Dispatch.Worker.RideMatches.Repositories
 {
     // comunicates with OfferAttempts table, used to track what trip was offered to which driver, avoid to offer same driver again
-    public sealed class OfferAttemptRepository
+    public sealed class OfferAttemptRepository : IOfferAttemptRepository
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IDbConnectionFactory _connectionFactory;
@@ -22,8 +22,8 @@ namespace Dispatch.Worker.RideMatches.Repositories
             return _unitOfWork.Connection.ExecuteAsync("""
                 INSERT INTO dbo.OfferAttempts (RideId, DriverId, OfferedAt, ExpiresAt, Outcome, RespondedAt)
                 VALUES (@RideId, @DriverId, @OfferedAt, @ExpiresAt, @Outcome, @RespondedAt)
-                """, 
-                new {offerAttempt.RideId, offerAttempt.DriverId, offerAttempt.OfferedAt, offerAttempt.ExpiresAt, offerAttempt.Outcome, offerAttempt.RespondedAt},
+                """,
+                new { offerAttempt.RideId, offerAttempt.DriverId, offerAttempt.OfferedAt, offerAttempt.ExpiresAt, offerAttempt.Outcome, offerAttempt.RespondedAt },
                 _unitOfWork.Transaction);
         }
 

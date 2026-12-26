@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 
-namespace RideHailing.Contracts.Setup
+namespace RideHailing.Contracts.Setup.Kafka
 {
     public static class KafkaServiceCollectionExtensions
     {

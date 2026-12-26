@@ -18,6 +18,9 @@
   <Folder Name="/Solution Items/">
     <File Path="docker-compose.yml" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Dispatch.Worker.Tests/Dispatch.Worker.Tests.csproj" Id="1fbc5ab2-e495-4b29-b705-b7dc1ce1fc9e" />
+  </Folder>
   <Folder Name="/Workers/">
     <Project Path="Dispatch.Worker/Dispatch.Worker.csproj" Id="069c9189-b11e-45b0-8a7f-a53f30e83029" />
     <Project Path="Trips.Worker/Trips.Worker.csproj" Id="5353b331-ae2c-45aa-a32b-ae99edaaabbd" />

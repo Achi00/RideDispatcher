@@ -1,5 +1,5 @@
 ﻿using RideHailing.Contracts.Redis;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Driver;
 using StackExchange.Redis;
 using System.Text;
 

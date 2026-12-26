@@ -1,11 +1,11 @@
 ﻿using Confluent.Kafka;
 using Microsoft.Extensions.Options;
 using RideHailing.BuildingBlocks.Kafka;
-using RideHailing.Contracts.Rides;
-using RideHailing.Contracts.Setup;
 using RideHailing.BuildingBlocks.Validations;
+using RideHailing.Contracts.Rides;
+using RideHailing.Contracts.Setup.Kafka;
 using System.ComponentModel.DataAnnotations;
-using Trips.Worker.Trips.Handlers;
+using Trips.Worker.Trips.Handlers.Interfaces;
 
 namespace Trips.Worker.Messaging
 {
@@ -37,7 +37,7 @@ namespace Trips.Worker.Messaging
                     if (requested is null) return;
 
                     await using (var scope = scopeFactory.CreateAsyncScope())
-                        await scope.ServiceProvider.GetRequiredService<RideRequestedHandler>().HandleAsync(messageId, requested, ct);
+                        await scope.ServiceProvider.GetRequiredService<IEventHandler<RideRequested>>().HandleAsync(messageId, requested, ct);
                     break;
 
                 case nameof(RideCancelled):
@@ -45,7 +45,7 @@ namespace Trips.Worker.Messaging
                     if (cancelled is null) return;
 
                     await using (var scope = scopeFactory.CreateAsyncScope())
-                        await scope.ServiceProvider.GetRequiredService<RideCancelledHandler>().HandleAsync(messageId, cancelled, ct);
+                        await scope.ServiceProvider.GetRequiredService<IEventHandler<RideCancelled>>().HandleAsync(messageId, cancelled, ct);
                     break;
 
                 default:

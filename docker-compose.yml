@@ -43,7 +43,9 @@ services:
         create location-service.driver-locations.dlq 1
         create location-service.driver-locations.retry 3
         create trip-service.ride-events.dlq 1
+        create trip-service.dispatch-events.dlq 1
         create dispatch-service.trip-events.dlq 1
+        create driver-simulator.driver-offers.dlq 1
         echo "Topics ready"
 
   redis:

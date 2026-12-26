@@ -1,15 +1,18 @@
-﻿using StackExchange.Redis;
+﻿using Confluent.Kafka;
+using StackExchange.Redis;
 
 namespace Dispatch.Worker.Reservations
 {
     // controls reservation of driver in redis based on TTL in seconds
-    public sealed class DriverReservations
+    public sealed class DriverReservations : IDriverReservations
     {
         private readonly IDatabase _db;
+        private readonly ILogger<DriverReservations> _logger;
 
-        public DriverReservations(IConnectionMultiplexer redis)
+        public DriverReservations(IConnectionMultiplexer redis, ILogger<DriverReservations> logger)
         {
             _db = redis.GetDatabase();
+            _logger = logger;
         }
 
         // keys
@@ -56,8 +59,6 @@ namespace Dispatch.Worker.Reservations
             await _db.SetAddAsync(BusySetKey, driverId);
         }
 
-        
-
         // helper, acts base on key subfix
         private async Task DeleteIfEqualAsync(string key, Guid rideId)
         {
@@ -69,7 +70,13 @@ namespace Dispatch.Worker.Reservations
 
         public async Task ForceClearBusyAsync(string driverId)
         {
-            await _db.KeyDeleteAsync(driverId);
+            // deleted whole driver:driverId:busy key
+            var deleted = await _db.KeyDeleteAsync(BusyKey(driverId));
+            // removed one member from drivers:busy set
+            var removed = await _db.SetRemoveAsync(BusySetKey, driverId);
+
+            _logger.LogWarning("Cleared stale busy flag for {DriverId} (key deleted: {Deleted}, set member removed: {Removed})",
+                driverId, deleted, removed);
         }
 
         // SSCAN, reads busy keyset in chunks, yield driver ids to be stored in local list and used to remove stale drivers from redis

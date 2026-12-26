@@ -3,7 +3,7 @@ using RideHailing.BuildingBlocks.Data.Interfaces;
 
 namespace RideHailing.BuildingBlocks.Outbox
 {
-    public sealed class OutboxRepository
+    public sealed class OutboxRepository : IOutboxRepository
     {
         private readonly IUnitOfWork _unitOfWork;
 

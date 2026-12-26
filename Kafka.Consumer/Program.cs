@@ -1,11 +1,11 @@
-﻿using LocationService;
-using LocationService.Handlers;
+﻿using LocationService.Handlers;
+using LocationService.Messaging;
 using LocationService.Services;
 using LocationService.Storege;
 using LocationService.Workers;
 using Microsoft.Extensions.Options;
 using RideHailing.BuildingBlocks.Kafka;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +18,9 @@ builder.Services.AddOptions<KafkaConsumerOptions>()
     .BindConfiguration(KafkaConsumerOptions.Section)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+// time
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddSingleton<IDriverLocationStore, RedisDriverLocationStore>();
 builder.Services.AddScoped<IDriverLocationHandler, DriverLocationHandler>();

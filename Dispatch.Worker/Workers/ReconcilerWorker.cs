@@ -8,10 +8,10 @@ namespace Dispatch.Worker.Workers
     public sealed class ReconcilerWorker : BackgroundService
     {
         private readonly IDbConnectionFactory _connectionFactory;
-        private readonly DriverReservations _driverReservations;
+        private readonly IDriverReservations _driverReservations;
         private readonly ILogger<ReconcilerWorker> _logger;
 
-        public ReconcilerWorker(IDbConnectionFactory connectionFactory, DriverReservations driverReservations, ILogger<ReconcilerWorker> logger)
+        public ReconcilerWorker(IDbConnectionFactory connectionFactory, IDriverReservations driverReservations, ILogger<ReconcilerWorker> logger)
         {
             _connectionFactory = connectionFactory;
             _driverReservations = driverReservations;

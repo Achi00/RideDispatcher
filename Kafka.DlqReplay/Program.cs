@@ -1,5 +1,5 @@
 ﻿using Confluent.Kafka;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using System.Text;
 
 // TODO: fix later

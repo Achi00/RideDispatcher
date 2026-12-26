@@ -3,27 +3,29 @@ using Dispatch.Worker.RideMatches.Enums;
 using Dispatch.Worker.RideMatches.Repositories;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Outbox;
-using RideHailing.Contracts.Dispatch;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Dispatch.Offers;
+using RideHailing.Contracts.Setup.Kafka;
 using System.Text.Json;
 
 namespace Dispatch.Worker.RideMatches.Services
 {
-    public sealed class MatchFailer
+    public sealed class MatchFailer : IMatchFailer
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly RideMatchRepository _rideMatchRepository;
-        private readonly OutboxRepository _outboxRepository;
-        private readonly DriverReservations _reservations;
-        private readonly OfferAttemptRepository _offerAttemptRepository;
+        private readonly IRideMatchRepository _rideMatchRepository;
+        private readonly IOutboxRepository _outboxRepository;
+        private readonly IDriverReservations _reservations;
+        private readonly IOfferAttemptRepository _offerAttemptRepository;
+        private readonly TimeProvider _timeProvider;
 
-        public MatchFailer(IUnitOfWork unitOfWork, RideMatchRepository rideMatchRepository, OutboxRepository outboxRepository, DriverReservations reservations, OfferAttemptRepository offerAttemptRepository)
+        public MatchFailer(IUnitOfWork unitOfWork, IRideMatchRepository rideMatchRepository, IOutboxRepository outboxRepository, IDriverReservations reservations, IOfferAttemptRepository offerAttemptRepository, TimeProvider timeProvider)
         {
             _unitOfWork = unitOfWork;
             _rideMatchRepository = rideMatchRepository;
             _outboxRepository = outboxRepository;
             _reservations = reservations;
             _offerAttemptRepository = offerAttemptRepository;
+            _timeProvider = timeProvider;
         }
 
         public async Task FailAsync(Guid rideId, string reason, CancellationToken ct)
@@ -43,7 +45,7 @@ namespace Dispatch.Worker.RideMatches.Services
                 await _offerAttemptRepository.SetOutcomeAsync(rideId, ended.DriverId, OfferOutcome.Cancelled);
             }
 
-            var evt = new MatchFailed(Guid.NewGuid(), rideId, reason, DateTimeOffset.UtcNow);
+            var evt = new MatchFailed(Guid.NewGuid(), rideId, reason, _timeProvider.GetUtcNow());
             await _outboxRepository.AddAsync(new OutboxMessage
             {
                 MessageId = evt.EventId,

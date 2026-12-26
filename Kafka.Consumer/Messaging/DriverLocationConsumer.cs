@@ -2,10 +2,11 @@
 using LocationService.Handlers;
 using Microsoft.Extensions.Options;
 using RideHailing.BuildingBlocks.Kafka;
-using RideHailing.Contracts.Setup;
 using RideHailing.BuildingBlocks.Validations;
+using RideHailing.Contracts.Setup.Kafka;
+using RideHailing.Contracts.Setup.Driver;
 
-namespace LocationService
+namespace LocationService.Messaging
 {
     public sealed class DriverLocationConsumer(
         IOptions<KafkaOptions> kafkaOptions,

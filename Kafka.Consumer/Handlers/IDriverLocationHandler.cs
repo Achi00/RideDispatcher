@@ -1,4 +1,4 @@
-﻿using RideHailing.Contracts.Setup;
+﻿using RideHailing.Contracts.Setup.Driver;
 
 namespace LocationService.Handlers
 {

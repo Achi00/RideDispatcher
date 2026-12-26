@@ -2,35 +2,39 @@
 using RideHailing.BuildingBlocks.Inbox;
 using RideHailing.BuildingBlocks.Outbox;
 using RideHailing.Contracts.Rides;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using RideHailing.Contracts.Trips;
 using System.Text.Json;
+using Trips.Worker.Trips.Handlers.Interfaces;
 
 namespace Trips.Worker.Trips.Handlers
 {
-    public sealed class RideRequestedHandler
+    public sealed class RideRequestedHandler : IEventHandler<RideRequested>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly InboxRepository _inboxRepository;
-        private readonly OutboxRepository _outboxRepository;
-        private readonly TripRepository _tripRepository;
+        private readonly IInboxRepository _inboxRepository;
+        private readonly IOutboxRepository _outboxRepository;
+        private readonly ITripRepository _tripRepository;
         private readonly ILogger<RideRequestedHandler> _logger;
+        private readonly TimeProvider _timeProvider;
 
         public RideRequestedHandler(
             IUnitOfWork unitOfWork,
-            InboxRepository inboxRepository,
-            OutboxRepository outboxRepository, 
-            TripRepository tripRepository,
-            ILogger<RideRequestedHandler> logger)
+            IInboxRepository inboxRepository,
+            IOutboxRepository outboxRepository,
+            ITripRepository tripRepository,
+            ILogger<RideRequestedHandler> logger,
+            TimeProvider timeProvider)
         {
             _unitOfWork = unitOfWork;
             _inboxRepository = inboxRepository;
             _outboxRepository = outboxRepository;
             _tripRepository = tripRepository;
             _logger = logger;
+            _timeProvider = timeProvider;
         }
         // consumer name is per handler with "." seperator
-        private const string Consumer = "trip-service.ride-requested";
+        public static string Consumer => "trip-service.ride-requested";
 
         public async Task HandleAsync(Guid messageId, RideRequested evt, CancellationToken ct)
         {
@@ -65,7 +69,7 @@ namespace Trips.Worker.Trips.Handlers
                 PickupLng: evt.PickupLng,
                 // version is counter for each trip, to track how many changes it has gone through, all starts as 1
                 Version: 1,
-                CreatedAt: DateTimeOffset.UtcNow
+                CreatedAt: _timeProvider.GetUtcNow()
             );
 
             // passing created trip event to outbox not ride event!!!

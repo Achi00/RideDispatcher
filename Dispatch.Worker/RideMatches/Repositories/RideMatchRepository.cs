@@ -5,7 +5,7 @@ using RideHailing.BuildingBlocks.Data.Interfaces;
 
 namespace Dispatch.Worker.RideMatches.Repositories
 {
-    public sealed class RideMatchRepository
+    public sealed class RideMatchRepository : IRideMatchRepository
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IDbConnectionFactory _connectionFactory;
@@ -36,9 +36,9 @@ namespace Dispatch.Worker.RideMatches.Repositories
             const string sql = $"""
                 UPDATE dbo.RideMatches
                 SET Status = '{nameof(RideMatchStatus.Cancelled)}', CurrentDriverId = NULL, OfferExpiresAt = NULL, TripVersion = @Version, UpdatedAt = SYSUTCDATETIME()
-                OUTPUT inserted.RideId, deleted.CurrentDriverId AS DriverId
+                OUTPUT inserted.RideId, deleted.CurrentDriverId AS DriverId, deleted.Status AS PreviousStatus
                 WHERE RideId = @RideId
-                  AND Status IN ('{nameof(RideMatchStatus.Searching)}', '{nameof(RideMatchStatus.Offered)}')
+                  AND Status IN ('{nameof(RideMatchStatus.Searching)}', '{nameof(RideMatchStatus.Offered)}', '{nameof(RideMatchStatus.Matched)}')
                   AND TripVersion < @Version
                 """;
 

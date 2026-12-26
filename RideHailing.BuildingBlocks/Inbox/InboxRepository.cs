@@ -4,7 +4,7 @@ using RideHailing.BuildingBlocks.Data.Interfaces;
 
 namespace RideHailing.BuildingBlocks.Inbox
 {
-    public sealed class InboxRepository
+    public sealed class InboxRepository : IInboxRepository
     {
         private readonly IUnitOfWork _unitOfWork;
 

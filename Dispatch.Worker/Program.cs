@@ -3,6 +3,8 @@ using Dispatch.Worker.Messaging;
 using Dispatch.Worker.Offers.Endpoints;
 using Dispatch.Worker.Offers.Handlers;
 using Dispatch.Worker.Reservations;
+using Dispatch.Worker.RideMatches.Infrastructure.Locations;
+using Dispatch.Worker.RideMatches.Locations;
 using Dispatch.Worker.RideMatches.Repositories;
 using Dispatch.Worker.RideMatches.Services;
 using Dispatch.Worker.Trips.Handlers;
@@ -13,8 +15,9 @@ using RideHailing.BuildingBlocks.Inbox;
 using RideHailing.BuildingBlocks.Kafka;
 using RideHailing.BuildingBlocks.Outbox;
 using RideHailing.BuildingBlocks.Outbox.Options;
+using RideHailing.Contracts.Dispatch.Options;
 using RideHailing.Contracts.Locations;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,10 +40,20 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
     )
 );
 
+// grpc client
+builder.Services.AddSingleton<IDriverLocator, GrpcDriverLocator>();
+
 // kafka setup and options
 builder.Services.AddKafka();
 builder.Services.AddOptions<KafkaConsumerOptions>()
     .BindConfiguration(KafkaConsumerOptions.Section)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// dispatch options
+builder.Services
+    .AddOptions<DispatchOptions>()
+    .BindConfiguration(DispatchOptions.Section)
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
@@ -52,19 +65,19 @@ builder.Services.AddSingleton<DeadLetterPublisher>();
 builder.Services.AddHostedService<OutboxRelay>();
 
 // channel
-builder.Services.AddSingleton<OfferSignal>();
+builder.Services.AddSingleton<IOfferSignal, OfferSignal>();
 // redis driver reservation
-builder.Services.AddSingleton<DriverReservations>();
+builder.Services.AddSingleton<IDriverReservations, DriverReservations>();
 
 builder.Services.AddScoped<TripCreatedHandler>();
 builder.Services.AddScoped<TripCancelledHandler>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-builder.Services.AddScoped<InboxRepository>();
-builder.Services.AddScoped<OutboxRepository>();
+builder.Services.AddScoped<IInboxRepository, InboxRepository>();
+builder.Services.AddScoped<IOutboxRepository, OutboxRepository>();
 
-builder.Services.AddScoped<RideMatchRepository>();
-builder.Services.AddScoped<OfferAttemptRepository>();
+builder.Services.AddScoped<IRideMatchRepository, RideMatchRepository>();
+builder.Services.AddScoped<IOfferAttemptRepository, OfferAttemptRepository>();
 // light class acts as repository, is to publish outbox of expired ride match and to update RideMatch in db
 builder.Services.AddScoped<MatchFailer>();
 builder.Services.AddScoped<OfferMaker>();
@@ -72,6 +85,9 @@ builder.Services.AddScoped<OfferExpirer>();
 
 builder.Services.AddScoped<AcceptOfferHandler>();
 builder.Services.AddScoped<DeclineOfferHandler>();
+
+// time
+builder.Services.AddSingleton(TimeProvider.System);
 
 // trip events worker TripCreated, TripCancelled
 builder.Services.AddHostedService<TripEventsConsumer>();

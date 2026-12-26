@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
+using RideHailing.Contracts.Dispatch.Drivers;
+using RideHailing.Contracts.Dispatch.Offers;
 using RideHailing.Contracts.Rides;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Driver;
 using RideHailing.Contracts.Trips;
 using System.ComponentModel.DataAnnotations;
 
@@ -35,8 +37,8 @@ namespace RideHailing.BuildingBlocks.Validations
                 throw new ValidationException("EventId is empty");
             if (e.RideId == Guid.Empty)
                 throw new ValidationException("RideId is empty");
-            if (e.Version < 0)
-                throw new ValidationException("Version can not be negative value");
+            if (e.Version < 1)
+                throw new ValidationException("Version can not be zero or negative value");
         }
         public static void Validate(this DriverLocation e)
         {
@@ -52,6 +54,26 @@ namespace RideHailing.BuildingBlocks.Validations
                 throw new ValidationException($"Lng out of range: {e.Lng}");
         }
 
+        public static void Validate(this DriverAssigned e)
+        {
+            ArgumentNullException.ThrowIfNull(e);
+            if (e.EventId == Guid.Empty)
+                throw new ValidationException("EventId is empty");
+            if (string.IsNullOrWhiteSpace(e.DriverId))
+                throw new ValidationException("DriverId is empty");
+            if (e.RideId == Guid.Empty)
+                throw new ValidationException("RideId is empty");
+        }
+        public static void Validate(this MatchFailed e)
+        {
+            ArgumentNullException.ThrowIfNull(e);
+            if (e.EventId == Guid.Empty)
+                throw new ValidationException("EventId is empty");
+            if (string.IsNullOrWhiteSpace(e.Reason))
+                throw new ValidationException("Reason is empty");
+            if (e.RideId == Guid.Empty)
+                throw new ValidationException("RideId is empty");
+        }
         public static void Validate(this RideCancelled e)
         {
             ArgumentNullException.ThrowIfNull(e);

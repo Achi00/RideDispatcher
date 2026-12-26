@@ -1,7 +1,7 @@
 ﻿using Confluent.Kafka;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Kafka;
 using System.Text;
 
 namespace RideHailing.BuildingBlocks.Kafka
@@ -12,14 +12,17 @@ namespace RideHailing.BuildingBlocks.Kafka
         private readonly IProducer<string, string> _producer;
         private readonly IOptions<KafkaConsumerOptions> _consumerOptions;
         private readonly ILogger<DeadLetterPublisher> _logger;
+        private readonly TimeProvider _timeProvider;
         public DeadLetterPublisher(
             IProducer<string, string> producer,
             IOptions<KafkaConsumerOptions> consumerOptions,
-            ILogger<DeadLetterPublisher> logger)
+            ILogger<DeadLetterPublisher> logger,
+            TimeProvider timeProvider)
         {
             _producer = producer;
             _consumerOptions = consumerOptions;
             _logger = logger;
+            _timeProvider = timeProvider;
         }
         public async Task PublishAsync(ConsumeResult<string, string> cr, string sourceTopic, Exception error, CancellationToken ct)
         {
@@ -41,7 +44,7 @@ namespace RideHailing.BuildingBlocks.Kafka
             Add(dlqHeaders, "dlq-consumer-group", _consumerOptions.Value.GroupId);
             Add(dlqHeaders, "dlq-error-type", error.GetType().FullName ?? "unknown");
             Add(dlqHeaders, "dlq-error-message", error.Message);
-            Add(dlqHeaders, "dlq-failed-at", DateTimeOffset.UtcNow.ToString("O"));
+            Add(dlqHeaders, "dlq-failed-at", _timeProvider.GetUtcNow().ToString("O"));
 
             // produce message, even if it is for dead queue it is only way to move it away based on topic!!!
             await _producer.ProduceAsync(

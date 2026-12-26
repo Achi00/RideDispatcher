@@ -3,7 +3,8 @@
     public enum TripStatus 
     { 
         AwaitingDriver,
-        DriverAssigned, 
+        DriverAssigned,
+        NoDriverFound,
         InProgress, 
         Completed, 
         Cancelled 

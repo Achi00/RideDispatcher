@@ -3,7 +3,7 @@
 namespace Dispatch.Worker.Channels
 {
     // creates unbounded channel, used to deliver signal from TripCreatedHandler to OfferDispatcher -> MatchProgressWorker
-    public sealed class OfferSignal
+    public sealed class OfferSignal : IOfferSignal
     {
         private readonly Channel<Guid> _channel = Channel.CreateUnbounded<Guid>();
 

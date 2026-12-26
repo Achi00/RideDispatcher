@@ -1,6 +1,6 @@
 ﻿using LocationService.Storege;
 using Microsoft.Extensions.Logging;
-using RideHailing.Contracts.Setup;
+using RideHailing.Contracts.Setup.Driver;
 
 namespace LocationService.Handlers
 {
