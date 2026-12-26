@@ -73,6 +73,14 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
     depends_on:
       - kafka
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend
+    container_name: osrm
+    command: osrm-routed --algorithm mld /data/georgia-latest.osrm
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./osrm:/data
 volumes:
      kafka-data:
      redis-data:
