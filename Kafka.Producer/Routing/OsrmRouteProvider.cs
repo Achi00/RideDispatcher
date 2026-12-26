@@ -2,34 +2,47 @@
 using DriverSimulator.Http;
 using DriverSimulator.Routing.Interfaces;
 using DriverSimulator.Routing.Models;
+using System.Globalization;
+using System.Net.Http.Json;
 
 namespace DriverSimulator.Routing
 {
     public sealed class OsrmRouteProvider : IRouteProvider
     {
-        private readonly RouteClient _routeClient;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<OsrmRouteProvider> _logger;
 
-        public OsrmRouteProvider(RouteClient routeClient, ILogger<OsrmRouteProvider> logger)
+        public OsrmRouteProvider(IHttpClientFactory httpClientFactory, ILogger<OsrmRouteProvider> logger)
         {
-            _routeClient = routeClient;
+            _httpClientFactory = httpClientFactory;
             _logger = logger;
         }
 
         public async Task<RoutePlan?> GetRouteAsync(GeoPoint from, GeoPoint to, CancellationToken ct)
         {
+            var client = _httpClientFactory.CreateClient("Route");
+
+            var requestUri = string.Format(
+                CultureInfo.InvariantCulture,
+                "route/v1/driving/{0},{1};{2},{3}?overview=full&geometries=geojson&annotations=duration",
+                from.Lng, from.Lat, to.Lng, to.Lat);
+
             try
             {
-                using var response = await _routeClient.GetAsync(from.Lng, from.Lat, to.Lng, to.Lat, ct);
+                using var response = await client.GetAsync(requestUri, ct);
+
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogWarning("OSRM returned {Status} for {Uri}", (int)response.StatusCode, requestUri);
                     return null;
                 }
-                // read and map after
+
+                var body = await response.Content.ReadFromJsonAsync<OsrmResponse>(ct);
+
+                // body to RoutePlan mapping
             }
-            // timeout
-            catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+            catch (Exception ex) when (ex is HttpRequestException
+                || (ex is TaskCanceledException && !ct.IsCancellationRequested))
             {
                 _logger.LogWarning("OSRM unreachable: {Reason}", ex.Message);
                 return null;
