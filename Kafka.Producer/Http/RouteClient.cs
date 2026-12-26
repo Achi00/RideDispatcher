@@ -12,7 +12,7 @@ namespace DriverSimulator.Http
             _httpClientFactory = httpClientFactory;
         }
 
-        public async Task<string> SentRouteToOsrm(double start_lng, double start_lat, double dest_lng, double dest_lat)
+        public async Task<string> GetAsync(double start_lng, double start_lat, double dest_lng, double dest_lat)
         {
             // "Route" client registered in DI
             var client = _httpClientFactory.CreateClient("Route");
