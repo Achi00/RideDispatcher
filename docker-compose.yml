@@ -78,7 +78,7 @@ services:
     container_name: osrm
     command: osrm-routed --algorithm mld /data/georgia-latest.osrm
     ports:
-      - "5001:5000"
+      - "5050:5000"
     volumes:
       - ./osrm:/data
 volumes:

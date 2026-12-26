@@ -79,7 +79,7 @@ builder.Services.AddScoped<IOutboxRepository, OutboxRepository>();
 builder.Services.AddScoped<IRideMatchRepository, RideMatchRepository>();
 builder.Services.AddScoped<IOfferAttemptRepository, OfferAttemptRepository>();
 // light class acts as repository, is to publish outbox of expired ride match and to update RideMatch in db
-builder.Services.AddScoped<MatchFailer>();
+builder.Services.AddScoped<IMatchFailer, MatchFailer>();
 builder.Services.AddScoped<OfferMaker>();
 builder.Services.AddScoped<OfferExpirer>();
 
