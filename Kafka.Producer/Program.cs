@@ -41,12 +41,23 @@ builder.Services.AddHostedService<DriverOffersConsumer>();
 builder.Services.AddSingleton<DispatchClient>();
 
 // http client factory
+// dispatch
 builder.Services.AddHttpClient("Dispatch", client =>
 {
     var dispatchUrl = builder.Configuration["Services:Dispatch"]
         ?? throw new InvalidOperationException("Services:Dispatch URL is not configured.");
 
     client.BaseAddress = new Uri(dispatchUrl);
+    // timeout shorter what offer expiration
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+
+builder.Services.AddHttpClient("Route", client =>
+{
+    var routeUrl = builder.Configuration["Services:Route"]
+        ?? throw new InvalidOperationException("Services:Route URL is not configured.");
+
+    client.BaseAddress = new Uri(routeUrl);
     // timeout shorter what offer expiration
     client.Timeout = TimeSpan.FromSeconds(5);
 });
