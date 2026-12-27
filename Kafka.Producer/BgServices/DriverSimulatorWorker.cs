@@ -91,6 +91,8 @@ namespace DriverSimulator.BgServices
             // get route
             if (driver.PendingRoute is null)
             {
+                // in case OSRM down add artificial back-off
+                await Task.Delay(5000);
                 driver.PendingRoute = LoadRouteAsync(driver.Position, RandomPointInTbilisi(), ct);
                 return;
             }
@@ -98,9 +100,11 @@ namespace DriverSimulator.BgServices
             // the request has finished start driving
             if (driver.PendingRoute.IsCompleted)
             {
-                var plan = await driver.PendingRoute;
+                var pending = driver.PendingRoute;
+                // clear before await in case of ex
                 driver.PendingRoute = null;
-                driver.Route = plan is null ? null : new DriverRoute(plan, driver.SpeedFactor);
+
+                var plan = await pending;
             }
         }
 
