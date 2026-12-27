@@ -20,6 +20,7 @@ namespace DriverSimulator.Routing
         {
             var client = _httpClientFactory.CreateClient("Route");
 
+            // TODO: try other settings of params later
             var requestUri = string.Format(
                 CultureInfo.InvariantCulture,
                 "route/v1/driving/{0},{1};{2},{3}?overview=full&geometries=geojson&annotations=duration",

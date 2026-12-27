@@ -4,6 +4,7 @@ using DriverSimulator.Messaging;
 using DriverSimulator.Offers.Services;
 using DriverSimulator.Routing;
 using DriverSimulator.Routing.Interfaces;
+using DriverSimulator.Routing.Models;
 using RideHailing.BuildingBlocks.Data;
 using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Kafka;
@@ -67,6 +68,28 @@ builder.Services.AddHttpClient("Route", client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 
+
+
 var host = builder.Build();
+
+// TESTING: run route at startup
+using (var scope = host.Services.CreateAsyncScope())
+{
+    var provider = scope.ServiceProvider.GetRequiredService<IRouteProvider>();
+
+    var from = new GeoPoint(44.8015, 41.6934);
+    var to = new GeoPoint(44.9547, 41.6692);
+
+    var cts = new CancellationTokenSource();
+
+    var result = await provider.GetRouteAsync(from, to, cts.Token);
+
+    if (result is not null)
+    {
+        Console.WriteLine(result.Points);
+        Console.WriteLine(result.DurationsSec);
+    }
+}
+    
 
 await host.RunAsync();
