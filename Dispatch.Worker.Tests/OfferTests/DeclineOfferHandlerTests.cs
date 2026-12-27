@@ -13,7 +13,7 @@ using RideHailing.BuildingBlocks.Data.Interfaces;
 using RideHailing.BuildingBlocks.Outbox;
 using RideHailing.Contracts.Dispatch.Options;
 
-namespace Dispatch.Worker.Tests
+namespace Dispatch.Worker.Tests.OfferTests
 {
     public class DeclineOfferHandlerTests
     {

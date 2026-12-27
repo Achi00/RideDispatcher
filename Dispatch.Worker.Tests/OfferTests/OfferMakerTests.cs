@@ -16,7 +16,7 @@ using RideHailing.Contracts.Dispatch.Options;
 using RideHailing.Contracts.Setup.Kafka;
 using StackExchange.Redis;
 
-namespace Dispatch.Worker.Tests
+namespace Dispatch.Worker.Tests.OfferTests
 {
     public class OfferMakerTests
     {

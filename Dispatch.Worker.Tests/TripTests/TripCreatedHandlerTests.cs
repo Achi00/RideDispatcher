@@ -12,7 +12,7 @@ using RideHailing.Contracts.Dispatch.Options;
 using RideHailing.Contracts.Locations;
 using RideHailing.Contracts.Trips;
 
-namespace Dispatch.Worker.Tests
+namespace Dispatch.Worker.Tests.TripTests
 {
     public class TripCreatedHandlerTests
     {

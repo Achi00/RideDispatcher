@@ -14,7 +14,7 @@ namespace DriverSimulator.Routing
         private double _secondsInSegment;
 
         // if current cursor valud is same or more than total routePlan segments value, recalculated on every call
-        private bool IsArrived => _segment >= _plan.DurationsSec.Count;
+        public bool IsArrived => _segment >= _plan.DurationsSec.Count;
 
         public DriverRoute(RoutePlan plan, double speedFactor)
         {
