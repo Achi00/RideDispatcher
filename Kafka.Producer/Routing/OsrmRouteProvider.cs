@@ -38,8 +38,28 @@ namespace DriverSimulator.Routing
 
                 var body = await response.Content.ReadFromJsonAsync<OsrmResponse>(ct);
 
-                // TODO: body to RoutePlan mapping
-                return new RoutePlan(null, null);
+                var route = body?.Routes?.FirstOrDefault();
+                var leg = route?.Legs?.FirstOrDefault();
+                if (route is null || leg is null)
+                {
+                    _logger.LogWarning("OSRM returned no route for {Uri}", requestUri);
+                    return null;
+                }
+                // OSRM lng, lat, flipping order
+                var points = route.Geometry.Coordinates
+                    .Select(c => new GeoPoint(Lat: c[1], Lng: c[0]))
+                    .ToList();
+
+                // duration of segment
+                var durations = leg.Annotation.Duration;
+
+                if (points.Count < 2 || durations.Count != points.Count - 1)
+                {
+                    _logger.LogWarning("Unusable route: {Points} points, {Durations} durations", points.Count, durations.Count);
+                    return null;
+                }
+
+                return new RoutePlan(points, durations);
             }
             catch (Exception ex) when (ex is HttpRequestException
                 || (ex is TaskCanceledException && !ct.IsCancellationRequested))

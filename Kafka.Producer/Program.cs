@@ -89,7 +89,10 @@ using (var scope = host.Services.CreateAsyncScope())
         Console.WriteLine(result.Points);
         Console.WriteLine(result.DurationsSec);
     }
+    else
+    {
+        Console.WriteLine("no route");
+    }
 }
-    
-
+            
 await host.RunAsync();
