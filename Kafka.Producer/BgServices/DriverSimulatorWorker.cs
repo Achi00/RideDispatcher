@@ -20,10 +20,6 @@ namespace DriverSimulator.BgServices
         // for osrm requests
         private readonly SemaphoreSlim _osrmSlots = new(10);
 
-        private const int DriverCount = 50;
-        // 50 drivers
-        private readonly string[] _driverIds = Enumerable.Range(1, DriverCount).Select(n => $"driver-{n}").ToArray();
-
         public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider)
         {
             _producer = producer;
@@ -43,13 +39,7 @@ namespace DriverSimulator.BgServices
                 var elapsed = _timeProvider.GetElapsedTime(last);
                 last = _timeProvider.GetTimestamp();
 
-                foreach (var driverId in _driverIds)
-                {
-                    var (lat, lng) = NextPosition(driverId);
-                    await SendAsync(new DriverLocation(Guid.NewGuid(), driverId, lat, lng, _timeProvider.GetUtcNow()), ct);
-                }
-
-                _logger.LogInformation("Sent {Count} driver locations", _driverIds.Length);
+                
             }
         }
 
@@ -72,10 +62,27 @@ namespace DriverSimulator.BgServices
             // the request has finished start driving
             if (driver.PendingRoute.IsCompleted)
             {
-                var plan = await driver.PendingRoute; 
+                var plan = await driver.PendingRoute;
                 driver.PendingRoute = null;
                 driver.Route = plan is null ? null : new DriverRoute(plan, driver.SpeedFactor);
             }
+        }
+
+        // generates random pickup point in tbilisi only
+        private GeoPoint RandomPointInTbilisi()
+        {
+            var random = new Random();
+
+            double minLat = 41.62;
+            double maxLat = 41.82;
+            double minLng = 44.65;
+            double maxLng = 45.05;
+
+            return new GeoPoint
+            {
+                Lat = random.NextDouble() * (maxLat - minLat) + minLat,
+                Lng = random.NextDouble() * (maxLng - minLng) + minLng
+            };
         }
 
         // loads from route provider
@@ -83,13 +90,13 @@ namespace DriverSimulator.BgServices
         {
             await _osrmSlots.WaitAsync(ct);
 
-            try 
-            { 
-                return await _routeProvider.GetRouteAsync(from, to, ct); 
+            try
+            {
+                return await _routeProvider.GetRouteAsync(from, to, ct);
             }
-            finally 
-            { 
-                _osrmSlots.Release(); 
+            finally
+            {
+                _osrmSlots.Release();
             }
         }
 
@@ -102,7 +109,11 @@ namespace DriverSimulator.BgServices
             };
 
             var result = await _producer.ProduceAsync(Topics.DriverLocations, message, ct);
-            
+            // removed for other testings
+            //_logger.LogInformation("{DriverId} -> p{Partition} o{Offset}",
+            //    location.DriverId, result.Partition.Value, result.Offset.Value);
         }
+
     }
+
 }
