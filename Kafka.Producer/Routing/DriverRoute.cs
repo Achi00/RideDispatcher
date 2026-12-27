@@ -9,11 +9,12 @@ namespace DriverSimulator.Routing
         // e.g. 1.2 = 20% faster than OSRM expects, wil used to calculate arrival time
         private readonly double _speedFactor;
         // cursor: between Points[_segment] and Points[_segment + 1]
-        private static int _segment;
+        private int _segment;
         // progress inside that segment
         private double _secondsInSegment;
 
-        private bool IsArrived = _segment >= _plan.DurationsSec.Count;
+        // if current cursor valud is same or more than total routePlan segments value, recalculated on every call
+        private bool IsArrived => _segment >= _plan.DurationsSec.Count;
 
         public DriverRoute(RoutePlan plan, double speedFactor)
         {
@@ -26,6 +27,7 @@ namespace DriverSimulator.Routing
         {
             _secondsInSegment += elapsed.TotalSeconds * _speedFactor;
             
+            // which segment the driver is in
             while (!IsArrived && _secondsInSegment >= _plan.DurationsSec[_segment])
             {
                 _secondsInSegment -= _plan.DurationsSec[_segment];
