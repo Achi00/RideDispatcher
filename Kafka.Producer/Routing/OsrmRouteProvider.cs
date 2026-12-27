@@ -16,6 +16,7 @@ namespace DriverSimulator.Routing
             _logger = logger;
         }
 
+        // http request to osrm engine
         public async Task<RoutePlan?> GetRouteAsync(GeoPoint from, GeoPoint to, CancellationToken ct)
         {
             var client = _httpClientFactory.CreateClient("Route");
