@@ -20,12 +20,28 @@ namespace DriverSimulator.BgServices
         // for osrm requests
         private readonly SemaphoreSlim _osrmSlots = new(10);
 
+        private const int DriverCount = 50;
+        // 50 drivers
+        private readonly IEnumerable<SimulatedDriver> _drivers;
+        private readonly Random _random = new Random();
+
         public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider)
         {
             _producer = producer;
             _logger = logger;
             _timeProvider = timeProvider;
             _routeProvider = routeProvider;
+
+            // generate 50 random SimulatedDrivers
+            _drivers = Enumerable.Range(1, 50)
+                .Select(i => new SimulatedDriver(
+                    id: $"driver-{i}",
+                    start: new GeoPoint(
+                        Lat: 41.60 + _random.NextDouble() * 0.10,
+                        Lng: 44.75 + _random.NextDouble() * 0.10
+                    ),
+                    speedFactor: 0.8 + _random.NextDouble() * 0.7
+                )).ToList();
         }
 
         // 50 messages per second, one per driver
@@ -38,6 +54,11 @@ namespace DriverSimulator.BgServices
             {
                 var elapsed = _timeProvider.GetElapsedTime(last);
                 last = _timeProvider.GetTimestamp();
+
+                foreach (var driver in _drivers)
+                {
+                    await UpdateDriverAsync(driver, elapsed, ct);
+                }
 
                 
             }
