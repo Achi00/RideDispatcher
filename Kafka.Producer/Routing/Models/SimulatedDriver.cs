@@ -7,5 +7,6 @@
         public GeoPoint Position { get; set; } = start;
         public DriverRoute? Route { get; set; }
         public Task<RoutePlan?>? PendingRoute { get; set; }
+        public DateTimeOffset NextRouteAttemptAt { get; set; }
     }
 }

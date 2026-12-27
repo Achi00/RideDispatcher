@@ -92,7 +92,11 @@ namespace DriverSimulator.BgServices
             if (driver.PendingRoute is null)
             {
                 // in case OSRM down add artificial back-off
-                await Task.Delay(5000);
+                if (_timeProvider.GetUtcNow() < driver.NextRouteAttemptAt)
+                {
+                    // skip "this" driver
+                    return;
+                }
                 driver.PendingRoute = LoadRouteAsync(driver.Position, RandomPointInTbilisi(), ct);
                 return;
             }
@@ -104,7 +108,15 @@ namespace DriverSimulator.BgServices
                 // clear before await in case of ex
                 driver.PendingRoute = null;
 
+                // set value to 5 sec later
+                driver.NextRouteAttemptAt = _timeProvider.GetUtcNow().AddSeconds(5);
+
                 var plan = await pending;
+
+                if (plan is not null)
+                {
+                    driver.Route = new DriverRoute(plan, driver.SpeedFactor);
+                }
             }
         }
 
