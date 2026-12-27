@@ -20,9 +20,8 @@ namespace DriverSimulator.BgServices
         // for osrm requests
         private readonly SemaphoreSlim _osrmSlots = new(10);
 
-        private const int DriverCount = 50;
         // 50 drivers
-        private readonly IEnumerable<SimulatedDriver> _drivers;
+        private readonly IReadOnlyList<SimulatedDriver> _drivers;
         private readonly Random _random = new Random();
 
         public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider)
@@ -52,15 +51,31 @@ namespace DriverSimulator.BgServices
 
             while (await timer.WaitForNextTickAsync(ct))
             {
-                var elapsed = _timeProvider.GetElapsedTime(last);
-                last = _timeProvider.GetTimestamp();
+                var now = _timeProvider.GetTimestamp();
+                var elapsed = _timeProvider.GetElapsedTime(last, now);
+                last = now;
 
-                foreach (var driver in _drivers)
+                try
                 {
-                    await UpdateDriverAsync(driver, elapsed, ct);
-                }
+                    var tasks = new List<Task>(_drivers.Count);
 
-                
+                    foreach (var driver in _drivers)
+                    {
+                        await UpdateDriverAsync(driver, elapsed, ct);
+
+                        var location = new DriverLocation(
+                            Guid.NewGuid(), driver.Id, driver.Position.Lat, driver.Position.Lng, _timeProvider.GetUtcNow());
+                        
+                        tasks.Add(SendAsync(location, ct));
+                    }
+
+                    // publish all drivers same time
+                    await Task.WhenAll(tasks);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "Simulator tick failed, continuing with the next one");
+                }
             }
         }
 
