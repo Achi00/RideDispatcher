@@ -50,9 +50,10 @@ namespace DriverSimulator.Routing
                     .Select(c => new GeoPoint(Lat: c[1], Lng: c[0]))
                     .ToList();
 
-                // duration of segment
+                // time duration of segment
                 var durations = leg.Annotation.Duration;
 
+                // duration is calculated Points[i] to Points[i + 1]
                 if (points.Count < 2 || durations.Count != points.Count - 1)
                 {
                     _logger.LogWarning("Unusable route: {Points} points, {Durations} durations", points.Count, durations.Count);
