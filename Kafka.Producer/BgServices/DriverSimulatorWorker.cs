@@ -61,7 +61,14 @@ namespace DriverSimulator.BgServices
 
                     foreach (var driver in _drivers)
                     {
-                        await UpdateDriverAsync(driver, elapsed, ct);
+                        try
+                        {
+                            await UpdateDriverAsync(driver, elapsed, ct);
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            _logger.LogWarning(ex, "{DriverId}: route update failed", driver.Id);
+                        }
 
                         var location = new DriverLocation(
                             Guid.NewGuid(), driver.Id, driver.Position.Lat, driver.Position.Lng, _timeProvider.GetUtcNow());
@@ -76,6 +83,13 @@ namespace DriverSimulator.BgServices
                 {
                     _logger.LogError(ex, "Simulator tick failed, continuing with the next one");
                 }
+
+                _logger.LogInformation(
+                    "Tick {Elapsed:F1}s: {Driving} driving, {Waiting} waiting for a route", 
+                    elapsed.TotalSeconds,
+                    _drivers.Count(d => d.Route is { IsArrived: false }),
+                    _drivers.Count(d => d.Route is null or { IsArrived: true })
+                );
             }
         }
 
