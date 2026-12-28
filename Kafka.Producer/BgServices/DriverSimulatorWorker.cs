@@ -28,11 +28,6 @@ namespace DriverSimulator.BgServices
         private readonly IReadOnlyList<SimulatedDriver> _drivers;
         private readonly Random _random = new Random();
 
-        // defines driver status while on ride
-        public DriverActivity Activity { get; set; }
-        public Guid? RideId { get; set; }
-        public GeoPoint? Pickup { get; set; }
-
 
         public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider, IDriverCommands commands)
         {
@@ -109,9 +104,30 @@ namespace DriverSimulator.BgServices
             }
         }
 
+        // updates state of driver in memory based on command
         private void Apply(DriverCommand command)
         {
-            throw new NotImplementedException();
+            var driver = _drivers.FirstOrDefault(d => d.Id == command.DriverId);
+            if (driver is null)
+            {
+                _logger.LogWarning("Command for unknown driver {DriverId}", command.DriverId);
+                return;
+            }
+
+            switch (command)
+            {
+                case GoToPickup go:
+                    driver.Activity = DriverActivity.ToPickup;
+                    driver.RideId = go.RideId;
+                    driver.Pickup = go.Pickup;
+                    driver.Route = null;
+                    driver.PendingRoute = null;
+                    driver.NextRouteAttemptAt = default;
+                    _logger.LogInformation("{DriverId}: heading to pickup for ride {RideId}", driver.Id, go.RideId);
+                    break;
+
+                default: break;
+            }
         }
 
         private async Task UpdateDriverAsync(SimulatedDriver driver, TimeSpan elapsed, CancellationToken ct)

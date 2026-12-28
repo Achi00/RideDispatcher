@@ -1,4 +1,6 @@
-﻿namespace DriverSimulator.Routing.Models
+﻿using DriverSimulator.Routing.Enums;
+
+namespace DriverSimulator.Routing.Models
 {
     public sealed class SimulatedDriver(string id, GeoPoint start, double speedFactor)
     {
@@ -8,5 +10,9 @@
         public DriverRoute? Route { get; set; }
         public Task<RoutePlan?>? PendingRoute { get; set; }
         public DateTimeOffset NextRouteAttemptAt { get; set; }
+        // defines driver status while on ride
+        public DriverActivity Activity { get; set; }
+        public Guid? RideId { get; set; }
+        public GeoPoint? Pickup { get; set; }
     }
 }
