@@ -1,5 +1,6 @@
 ﻿using Confluent.Kafka;
 using DriverSimulator.Routing;
+using DriverSimulator.Routing.Enums;
 using DriverSimulator.Routing.Interfaces;
 using DriverSimulator.Routing.Models;
 using RideHailing.Contracts.Setup.Driver;
@@ -16,6 +17,11 @@ namespace DriverSimulator.BgServices
         private readonly Dictionary<string, (double Lat, double Lng)> _positions = new();
         private readonly TimeProvider _timeProvider;
         private readonly IRouteProvider _routeProvider;
+
+        // defines driver status while on ride
+        public DriverActivity Activity { get; set; }
+        public Guid? RideId { get; set; }
+        public GeoPoint? Pickup { get; set; }
 
         // for osrm requests
         private readonly SemaphoreSlim _osrmSlots = new(10);
