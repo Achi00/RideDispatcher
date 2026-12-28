@@ -125,6 +125,13 @@ namespace DriverSimulator.BgServices
                     driver.NextRouteAttemptAt = default;
                     _logger.LogInformation("{DriverId}: heading to pickup for ride {RideId}", driver.Id, go.RideId);
                     break;
+                case StopRide stop when driver.RideId == stop.RideId:
+                    driver.Activity = DriverActivity.Roaming;
+                    driver.RideId = null;
+                    driver.Pickup = null;
+                    driver.Route = null;
+                    break;
+
 
                 default: break;
             }
