@@ -1,5 +1,7 @@
 ﻿using Confluent.Kafka;
+using DriverSimulator.Channels;
 using DriverSimulator.Routing;
+using DriverSimulator.Routing.Commands;
 using DriverSimulator.Routing.Enums;
 using DriverSimulator.Routing.Interfaces;
 using DriverSimulator.Routing.Models;
@@ -17,11 +19,7 @@ namespace DriverSimulator.BgServices
         private readonly Dictionary<string, (double Lat, double Lng)> _positions = new();
         private readonly TimeProvider _timeProvider;
         private readonly IRouteProvider _routeProvider;
-
-        // defines driver status while on ride
-        public DriverActivity Activity { get; set; }
-        public Guid? RideId { get; set; }
-        public GeoPoint? Pickup { get; set; }
+        private readonly IDriverCommands _commands;
 
         // for osrm requests
         private readonly SemaphoreSlim _osrmSlots = new(10);
@@ -30,7 +28,13 @@ namespace DriverSimulator.BgServices
         private readonly IReadOnlyList<SimulatedDriver> _drivers;
         private readonly Random _random = new Random();
 
-        public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider)
+        // defines driver status while on ride
+        public DriverActivity Activity { get; set; }
+        public Guid? RideId { get; set; }
+        public GeoPoint? Pickup { get; set; }
+
+
+        public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider, IDriverCommands commands)
         {
             _producer = producer;
             _logger = logger;
@@ -47,6 +51,7 @@ namespace DriverSimulator.BgServices
                     ),
                     speedFactor: 0.8 + _random.NextDouble() * 0.7
                 )).ToList();
+            _commands = commands;
         }
 
         // 50 messages per second, one per driver
@@ -57,6 +62,11 @@ namespace DriverSimulator.BgServices
 
             while (await timer.WaitForNextTickAsync(ct))
             {
+                // apply command via channel
+                while (_commands.TryRead(out var command))
+                {
+                    Apply(command);
+                }
                 var now = _timeProvider.GetTimestamp();
                 var elapsed = _timeProvider.GetElapsedTime(last, now);
                 last = now;
@@ -97,6 +107,11 @@ namespace DriverSimulator.BgServices
                     _drivers.Count(d => d.Route is null or { IsArrived: true })
                 );
             }
+        }
+
+        private void Apply(DriverCommand command)
+        {
+            throw new NotImplementedException();
         }
 
         private async Task UpdateDriverAsync(SimulatedDriver driver, TimeSpan elapsed, CancellationToken ct)

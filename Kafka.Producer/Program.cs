@@ -1,4 +1,5 @@
 ﻿using DriverSimulator.BgServices;
+using DriverSimulator.Channels;
 using DriverSimulator.Http;
 using DriverSimulator.Messaging;
 using DriverSimulator.Offers.Services;
@@ -46,6 +47,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<DriverOffersConsumer>();
 // dispatch http client
 builder.Services.AddSingleton<DispatchClient>();
+
+// channel for driver commands
+builder.Services.AddSingleton<IDriverCommands>();
 
 // http client factory
 // dispatch
