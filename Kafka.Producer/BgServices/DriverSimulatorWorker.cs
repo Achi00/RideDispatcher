@@ -139,10 +139,26 @@ namespace DriverSimulator.BgServices
 
         private async Task UpdateDriverAsync(SimulatedDriver driver, TimeSpan elapsed, CancellationToken ct)
         {
+            // driver idles waits for passenger
+            if (driver.Activity == DriverActivity.AtPickup)
+            {
+                return;
+            }
+
             // advance driver by generated osrm points, update internal cursor
             if (driver.Route is { IsArrived: false } route)
             {
                 driver.Position = route.Advance(elapsed);
+                return;
+            }
+
+            //
+            if (driver.Activity == DriverActivity.ToPickup && driver.Route is { IsArrived: true })
+            {
+                driver.Activity = DriverActivity.AtPickup;
+                driver.Route = null;
+                _logger.LogInformation("{DriverId}: arrived at pickup for ride {RideId}", driver.Id, driver.RideId);
+                
                 return;
             }
 
