@@ -9,6 +9,7 @@ using System.Collections.Concurrent;
 
 namespace DriverSimulator.Offers.Services
 {
+    // randomized responses
     public sealed class OfferResponder
     {
         private readonly DispatchClient _dispatchClient;

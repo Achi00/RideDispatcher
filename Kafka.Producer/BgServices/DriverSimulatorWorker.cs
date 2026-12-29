@@ -130,6 +130,8 @@ namespace DriverSimulator.BgServices
                     driver.RideId = null;
                     driver.Pickup = null;
                     driver.Route = null;
+                    driver.PendingRoute = null;
+                    driver.NextRouteAttemptAt = default;
                     break;
 
 
