@@ -3,6 +3,7 @@ using DriverSimulator.Channels;
 using DriverSimulator.Http;
 using DriverSimulator.Messaging;
 using DriverSimulator.Offers.Services;
+using DriverSimulator.Options;
 using DriverSimulator.Routing;
 using DriverSimulator.Routing.Interfaces;
 using DriverSimulator.Routing.Models;
@@ -28,6 +29,8 @@ builder.Services.AddOptions<KafkaConsumerOptions>()
     .BindConfiguration(KafkaConsumerOptions.Section)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+// simulator options
+builder.Services.AddOptions<SimulatorOptions>().BindConfiguration(SimulatorOptions.Section);
 // simulated bg worker
 builder.Services.AddHostedService<DriverSimulatorWorker>();
 // connection factory
