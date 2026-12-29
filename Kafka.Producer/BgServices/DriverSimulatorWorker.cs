@@ -152,7 +152,7 @@ namespace DriverSimulator.BgServices
                 return;
             }
 
-            //
+            // finished route was the one to the pickup
             if (driver.Activity == DriverActivity.ToPickup && driver.Route is { IsArrived: true })
             {
                 driver.Activity = DriverActivity.AtPickup;
@@ -171,6 +171,12 @@ namespace DriverSimulator.BgServices
                     // skip "this" driver
                     return;
                 }
+
+                // destination depends on the activity
+                var destination = driver is { Activity: DriverActivity.ToPickup, Pickup: { } pickup }
+                    ? pickup
+                    : RandomPointInTbilisi();
+
                 driver.PendingRoute = LoadRouteAsync(driver.Position, RandomPointInTbilisi(), ct);
                 return;
             }
