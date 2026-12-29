@@ -57,17 +57,18 @@ namespace DriverSimulator.BgServices
 
             while (await timer.WaitForNextTickAsync(ct))
             {
-                // apply command via channel
-                while (_commands.TryRead(out var command))
-                {
-                    Apply(command);
-                }
                 var now = _timeProvider.GetTimestamp();
                 var elapsed = _timeProvider.GetElapsedTime(last, now);
                 last = now;
 
                 try
                 {
+                    // apply command via channel
+                    while (_commands.TryRead(out var command))
+                    {
+                        Apply(command);
+                    }
+
                     var tasks = new List<Task>(_drivers.Count);
 
                     foreach (var driver in _drivers)
@@ -96,11 +97,11 @@ namespace DriverSimulator.BgServices
                 }
 
                 _logger.LogInformation(
-                    "Tick {Elapsed:F1}s: {Driving} driving, {Waiting} waiting for a route", 
+                    "Tick {Elapsed:F1}s: {Driving} driving, {AtPickup} at pickup, {Waiting} waiting for a route",
                     elapsed.TotalSeconds,
                     _drivers.Count(d => d.Route is { IsArrived: false }),
-                    _drivers.Count(d => d.Route is null or { IsArrived: true })
-                );
+                    _drivers.Count(d => d.Activity == DriverActivity.AtPickup),
+                    _drivers.Count(d => d.Activity != DriverActivity.AtPickup && (d.Route is null || d.Route.IsArrived)));
             }
         }
 
