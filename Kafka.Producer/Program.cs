@@ -49,7 +49,7 @@ builder.Services.AddHostedService<DriverOffersConsumer>();
 builder.Services.AddSingleton<DispatchClient>();
 
 // channel for driver commands
-builder.Services.AddSingleton<IDriverCommands>();
+builder.Services.AddSingleton<IDriverCommands, DriverCommands>();
 
 // http client factory
 // dispatch
