@@ -1,10 +1,12 @@
 ﻿using Confluent.Kafka;
 using DriverSimulator.Channels;
+using DriverSimulator.Options;
 using DriverSimulator.Routing;
 using DriverSimulator.Routing.Commands;
 using DriverSimulator.Routing.Enums;
 using DriverSimulator.Routing.Interfaces;
 using DriverSimulator.Routing.Models;
+using Microsoft.Extensions.Options;
 using RideHailing.Contracts.Setup.Driver;
 using RideHailing.Contracts.Setup.Kafka;
 using System.Text.Json;
@@ -20,6 +22,7 @@ namespace DriverSimulator.BgServices
         private readonly TimeProvider _timeProvider;
         private readonly IRouteProvider _routeProvider;
         private readonly IDriverCommands _commands;
+        private readonly IOptionsMonitor<SimulatorOptions> _simulatorOptions;
 
         // for osrm requests
         private readonly SemaphoreSlim _osrmSlots = new(10);
@@ -29,7 +32,7 @@ namespace DriverSimulator.BgServices
         private readonly Random _random = new Random();
 
 
-        public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider, IDriverCommands commands)
+        public DriverSimulatorWorker(IProducer<string, string> producer, ILogger<DriverSimulatorWorker> logger, TimeProvider timeProvider, IRouteProvider routeProvider, IDriverCommands commands, IOptionsMonitor<SimulatorOptions> simulatorOptions)
         {
             _producer = producer;
             _logger = logger;
@@ -47,6 +50,7 @@ namespace DriverSimulator.BgServices
                     speedFactor: 0.8 + _random.NextDouble() * 0.7
                 )).ToList();
             _commands = commands;
+            _simulatorOptions = simulatorOptions;
         }
 
         // 50 messages per second, one per driver
@@ -151,7 +155,8 @@ namespace DriverSimulator.BgServices
             // advance driver by generated osrm points, update internal cursor
             if (driver.Route is { IsArrived: false } route)
             {
-                driver.Position = route.Advance(elapsed);
+                // TESTING seeping up driver movement in route
+                driver.Position = route.Advance(elapsed * _simulatorOptions.CurrentValue.TimeScale);
                 return;
             }
 
