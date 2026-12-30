@@ -5,9 +5,9 @@
         Guid RideId, 
         string RiderId, 
         double PickupLat, 
+        double PickupLng,
         double DestinationLat, 
         double DestinationLng, 
-        double PickupLng, 
         DateTimeOffset RequestedAt
     );
 }
