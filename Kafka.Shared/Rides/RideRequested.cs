@@ -5,8 +5,8 @@
         Guid RideId, 
         string RiderId, 
         double PickupLat, 
-        double DestionationLat, 
-        double DestionationLng, 
+        double DestinationLat, 
+        double DestinationLng, 
         double PickupLng, 
         DateTimeOffset RequestedAt
     );
