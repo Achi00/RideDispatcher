@@ -137,6 +137,7 @@ namespace DriverSimulator.BgServices
                     driver.Route = null;
                     driver.PendingRoute = null;
                     driver.NextRouteAttemptAt = default;
+                    _logger.LogInformation("{DriverId}: ride cancelled", driver.Id);
                     break;
 
 
