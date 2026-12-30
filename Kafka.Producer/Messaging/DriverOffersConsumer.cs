@@ -1,5 +1,7 @@
 ﻿using Confluent.Kafka;
+using DriverSimulator.Channels;
 using DriverSimulator.Offers.Services;
+using DriverSimulator.Routing.Commands;
 using Microsoft.Extensions.Options;
 using RideHailing.BuildingBlocks.Kafka;
 using RideHailing.Contracts.Dispatch.Drivers;
@@ -14,6 +16,7 @@ namespace DriverSimulator.Messaging
     IOptions<KafkaConsumerOptions> consumerOptions,
     DeadLetterPublisher deadLetters,
     OfferResponder responder,
+    IDriverCommands driverCommands,
     ILogger<DriverOffersConsumer> logger)
     : KafkaConsumerService(kafkaOptions, consumerOptions, deadLetters, logger)
     {
@@ -53,7 +56,8 @@ namespace DriverSimulator.Messaging
                 case nameof(DriverUnassigned):
                     var unassigned = await DeserializeOrDeadLetterAsync<DriverUnassigned>(cr, _ => { }, ct);
                     if (unassigned is null) return;
-
+                    // send stop ride command for driver
+                    driverCommands.Send(new StopRide(unassigned.DriverId, unassigned.RideId));
                     Logger.LogInformation("{DriverId}: unassigned from ride: {RideId}", unassigned.DriverId, unassigned.RideId);
                     break;
 

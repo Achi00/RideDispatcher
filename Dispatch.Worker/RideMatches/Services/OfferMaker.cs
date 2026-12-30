@@ -155,7 +155,15 @@ namespace Dispatch.Worker.RideMatches.Services
                 });
 
                 // offering drive event
-                var evt = new DriverOffered(Guid.NewGuid(), rideId, reservedDriverId, rideMatch.PickupLat, rideMatch.PickupLng, expiresAt);
+                var evt = new DriverOffered(
+                    Guid.NewGuid(), 
+                    rideId, 
+                    reservedDriverId, 
+                    rideMatch.PickupLat, 
+                    rideMatch.PickupLng, 
+                    rideMatch.DestinationLat, 
+                    rideMatch.DestinationLng,
+                    expiresAt);
                 
                 // insert outbox
                 await _outboxRepository.AddAsync(new OutboxMessage

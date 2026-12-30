@@ -14,7 +14,7 @@ using RideHailing.Contracts.Dispatch.Drivers;
 using RideHailing.Contracts.Dispatch.Options;
 using RideHailing.Contracts.Setup.Kafka;
 
-namespace Dispatch.Worker.Tests
+namespace Dispatch.Worker.Tests.OfferTests
 {
     public class AcceptOfferHandlerTests
     {

@@ -40,6 +40,8 @@ namespace Rides.Api.Rides.Handlers
                 RiderId = command.RiderId,
                 PickupLat = command.PickupLat,
                 PickupLng = command.PickupLng,
+                DestinationLat = command.DestinationLat,
+                DestinationLng = command.DestinationLng,
                 Status = RideStatus.Requested,
                 RequestedAt = now.UtcDateTime
             };
@@ -51,6 +53,8 @@ namespace Rides.Api.Rides.Handlers
                 RiderId: ride.RiderId,
                 PickupLat: ride.PickupLat,
                 PickupLng: ride.PickupLng,
+                DestinationLat: ride.DestinationLat,
+                DestinationLng: ride.DestinationLng,
                 RequestedAt: new DateTimeOffset(now.UtcDateTime));
 
             // whole operation should be single transaction

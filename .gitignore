@@ -489,3 +489,5 @@ $RECYCLE.BIN/
 /Trips.Worker/appsettings.json
 /Dispatch.Worker/appsettings.json
 /Kafka.Producer/appsettings.json
+/georgia-261225.osm.pbf
+/osrm/

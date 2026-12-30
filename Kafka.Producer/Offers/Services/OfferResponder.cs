@@ -1,23 +1,29 @@
-﻿using DriverSimulator.Http;
+﻿using DriverSimulator.Channels;
+using DriverSimulator.Http;
 using DriverSimulator.ResultTypes;
+using DriverSimulator.Routing.Commands;
+using DriverSimulator.Routing.Models;
 using RideHailing.Contracts.Dispatch.Drivers;
 using RideHailing.Contracts.Dispatch.Offers;
 using System.Collections.Concurrent;
 
 namespace DriverSimulator.Offers.Services
 {
+    // randomized responses
     public sealed class OfferResponder
     {
         private readonly DispatchClient _dispatchClient;
+        private readonly IDriverCommands _driverCommands;
         private readonly ILogger<OfferResponder> _logger;
 
         // keep pending offers locally, avoids duplicates removes on withdrawn
         private readonly ConcurrentDictionary<(string DriverId, Guid RideId), CancellationTokenSource> _pending = new();
 
-        public OfferResponder(DispatchClient dispatchClient, ILogger<OfferResponder> logger)
+        public OfferResponder(DispatchClient dispatchClient, ILogger<OfferResponder> logger, IDriverCommands driverCommands)
         {
             _dispatchClient = dispatchClient;
             _logger = logger;
+            _driverCommands = driverCommands;
         }
 
         public void OnOffered(DriverOffered offer)
@@ -67,6 +73,16 @@ namespace DriverSimulator.Offers.Services
                 var status = accept
                     ? await _dispatchClient.AcceptOfferAsync(offer.RideId, offer.DriverId, cts.Token)
                     : await _dispatchClient.DeclineOfferAsync(offer.RideId, offer.DriverId, cts.Token);
+
+                // send command to driver channel
+                if (accept && status is OfferActionResult.AcceptedOrDeclined)
+                {
+                    // send pickup command to driver
+                    _driverCommands.Send(new GoToPickup(
+                        offer.DriverId,
+                        offer.RideId,
+                        new GeoPoint(offer.PickupLat, offer.PickupLng)));
+                }
 
                 _logger.LogInformation("{DriverId}: {Action} ride {RideId} -> {Status}",
                     offer.DriverId, accept ? "accepted" : "declined", offer.RideId, GetStatusMessage(status));

@@ -12,7 +12,7 @@ using RideHailing.Contracts.Dispatch.Options;
 using RideHailing.Contracts.Locations;
 using RideHailing.Contracts.Trips;
 
-namespace Dispatch.Worker.Tests
+namespace Dispatch.Worker.Tests.TripTests
 {
     public class TripCreatedHandlerTests
     {
@@ -48,7 +48,7 @@ namespace Dispatch.Worker.Tests
 
         private Task HandleAsync() => CreateSut().HandleAsync(
             _messageId,
-            new TripCreated(Guid.NewGuid(), _rideId, "rider-1", 41.7, 44.8, 1, _createdAt),
+            new TripCreated(Guid.NewGuid(), _rideId, "rider-1", 41.7, 44.8, 41.4, 44.9, 1, _createdAt),
             CancellationToken.None);
 
         [Fact]
