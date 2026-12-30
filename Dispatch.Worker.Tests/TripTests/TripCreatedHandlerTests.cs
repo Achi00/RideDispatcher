@@ -48,7 +48,7 @@ namespace Dispatch.Worker.Tests.TripTests
 
         private Task HandleAsync() => CreateSut().HandleAsync(
             _messageId,
-            new TripCreated(Guid.NewGuid(), _rideId, "rider-1", 41.7, 44.8, 1, _createdAt),
+            new TripCreated(Guid.NewGuid(), _rideId, "rider-1", 41.7, 44.8, 41.4, 44.9, 1, _createdAt),
             CancellationToken.None);
 
         [Fact]

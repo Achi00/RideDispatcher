@@ -8,6 +8,8 @@ namespace Dispatch.Worker.RideMatches.Model
         public required string RiderId { get; init; }
         public double PickupLat { get; init; }
         public double PickupLng { get; init; }
+        public double DestinationLat { get; init; }
+        public double DestinationLng { get; init; }
         public RideMatchStatus Status { get; init; }
         public string? CurrentDriverId { get; init; }
         public DateTime? OfferExpiresAt { get; init; }
